@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab0 Pipeline Agent: an AI GTM agent built for Lab0 (YC P26)</title>
+<meta name="description" content="An n8n + AI agent that finds, researches, scores and drafts outreach for Lab0's next customers, with a quality gate, CRM sync, daily follow-ups and a live dashboard. Built by Utkarsh Kapoor.">
+<meta property="og:title" content="Lab0 Pipeline Agent">
+<meta property="og:description" content="AI GTM agent built as proof of work for Lab0's Founding GTM role. Live dashboard inside.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#07090f;--ink2:#0d111b;--card:#111726;--card2:#151c2e;--line:#222b40;--line2:#2c3752;
+  --txt:#e8ecf5;--mut:#8f9ab3;--dim:#5f6a84;
+  --lime:#c6ff4d;--lime2:#9be22a;--cyan:#5ad8ff;--hot:#ff6b4a;--warm:#ffbe3d;--cold:#6f8cff;--ok:#52e3a4;--warn:#ffcc66;
+  --r:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--ink);color:var(--txt);font:15.5px/1.6 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+h1,h2,h3,h4{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.15;letter-spacing:-.01em}
+.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+section{padding:88px 0;position:relative}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font:500 12px/1 "JetBrains Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--lime)}
+.eyebrow:before{content:"";width:18px;height:1px;background:var(--lime)}
+.h2{font-size:clamp(28px,4vw,42px);margin:14px 0 14px}
+.lead{color:var(--mut);font-size:17px;max-width:720px}
+.muted{color:var(--mut)}.dim{color:var(--dim)}
+/* nav */
+nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:rgba(7,9,15,.72);border-bottom:1px solid rgba(34,43,64,.6)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:62px}
+.brand{display:flex;align-items:center;gap:10px;font:700 16px "Space Grotesk",Inter,system-ui,sans-serif;text-decoration:none}
+.brand i{width:26px;height:26px;border-radius:8px;background:conic-gradient(from 200deg,var(--lime),var(--cyan),var(--lime));display:inline-block;box-shadow:0 0 22px rgba(198,255,77,.35)}
+.links{display:flex;gap:22px;font-size:14px}
+.links a{text-decoration:none;color:var(--mut)}.links a:hover{color:var(--txt)}
+@media(max-width:860px){.links{display:none}}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:12px;font-weight:600;font-size:14.5px;text-decoration:none;border:1px solid var(--line2);background:var(--card);transition:.2s;cursor:pointer;color:var(--txt)}
+.btn:hover{border-color:var(--lime);transform:translateY(-1px)}
+.btn.primary{background:var(--lime);color:#0a0f02;border-color:var(--lime)}
+.btn.primary:hover{background:#d6ff7a}
+.btn.sm{padding:7px 12px;font-size:13px;border-radius:10px}
+/* hero */
+.hero{padding:86px 0 70px;overflow:hidden}
+.hero:before{content:"";position:absolute;inset:-30% -10% auto;height:620px;background:radial-gradient(600px 300px at 20% 30%,rgba(198,255,77,.13),transparent 60%),radial-gradient(520px 300px at 85% 10%,rgba(90,216,255,.12),transparent 60%);pointer-events:none}
+.grid-bg{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(ellipse at 50% 20%,#000 30%,transparent 75%);pointer-events:none}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--line2);border-radius:999px;font-size:13px;color:var(--mut);background:rgba(17,23,38,.7)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(82,227,164,.6);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(82,227,164,.6)}70%{box-shadow:0 0 0 9px rgba(82,227,164,0)}100%{box-shadow:0 0 0 0 rgba(82,227,164,0)}}
+.hero h1{font-size:clamp(36px,6vw,66px);margin:22px 0 18px;max-width:980px}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--lime),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{font-size:18.5px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:46px}
+.stat{background:linear-gradient(180deg,var(--card),var(--ink2));border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.stat b{display:block;font:700 30px "Space Grotesk",Inter,system-ui,sans-serif}
+.stat span{color:var(--mut);font-size:13px}
+.note{font-size:12.5px;color:var(--dim);margin-top:14px}
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:34px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;transition:.25s;position:relative;overflow:hidden}
+.card:hover{border-color:var(--line2);transform:translateY(-2px)}
+.card h3{font-size:18px;margin:12px 0 8px}
+.card p{color:var(--mut);font-size:14.5px}
+.ico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:rgba(198,255,77,.1);color:var(--lime);font:600 17px "JetBrains Mono",ui-monospace,Menlo,monospace}
+.tag{display:inline-block;font:500 11.5px "JetBrains Mono",ui-monospace,Menlo,monospace;padding:3px 8px;border-radius:7px;background:var(--card2);border:1px solid var(--line);color:var(--mut);margin:3px 4px 0 0}
+/* problem */
+.split{display:grid;grid-template-columns:1.1fr 1fr;gap:34px;align-items:center}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vs .card{padding:18px}.vs h4{font-size:15px;margin-bottom:8px}
+.vs ul{list-style:none;color:var(--mut);font-size:14px}.vs li{padding:5px 0;border-top:1px dashed var(--line)}
+.vs li:first-child{border-top:0}
+.bad h4{color:#ff9d8a}.good h4{color:var(--lime)}
+/* flow */
+.flow{margin-top:36px;display:grid;grid-template-columns:repeat(5,1fr);gap:10px;position:relative}
+@media(max-width:980px){.flow{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.flow{grid-template-columns:1fr}}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;transition:.2s;position:relative}
+.step:hover{border-color:var(--line2)}
+.step.on{border-color:var(--lime);background:linear-gradient(180deg,rgba(198,255,77,.08),var(--card));box-shadow:0 0 0 1px rgba(198,255,77,.25),0 10px 40px -12px rgba(198,255,77,.35)}
+.step .n{font:500 11px "JetBrains Mono",ui-monospace,Menlo,monospace;color:var(--dim)}
+.step h4{font-size:15.5px;margin:6px 0 4px}
+.step p{font-size:12.8px;color:var(--mut)}
+.step .who{font:500 10.5px "JetBrains Mono",ui-monospace,Menlo,monospace;margin-top:10px;display:inline-block;padding:2px 7px;border-radius:6px}
+.who.ai{background:rgba(90,216,255,.12);color:var(--cyan)}.who.code{background:rgba(198,255,77,.12);color:var(--lime)}.who.tool{background:rgba(255,190,61,.12);color:var(--warm)}.who.human{background:rgba(255,107,74,.13);color:#ff9d8a}
+.agents{display:flex;gap:8px;flex-wrap:wrap;margin-top:26px}
+.agents button{background:var(--card);border:1px solid var(--line);color:var(--mut);padding:9px 14px;border-radius:11px;font:600 13.5px Inter;cursor:pointer}
+.agents button.on{border-color:var(--lime);color:var(--txt);background:rgba(198,255,77,.08)}
+.detail{margin-top:16px;display:grid;grid-template-columns:1.2fr 1fr;gap:16px;background:var(--ink2);border:1px solid var(--line);border-radius:var(--r);padding:22px}
+@media(max-width:860px){.detail{grid-template-columns:1fr}}
+.detail h3{font-size:20px;margin-bottom:8px}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:6px 12px;font-size:14px;margin-top:12px}
+.kv dt{color:var(--dim);font:500 12px "JetBrains Mono",ui-monospace,Menlo,monospace;padding-top:2px}
+.code{background:#080b13;border:1px solid var(--line);border-radius:12px;padding:14px;font:12.5px/1.6 "JetBrains Mono",monospace;color:#c9d3ea;white-space:pre-wrap;overflow:auto;max-height:300px}
+.code .k{color:var(--cyan)}.code .s{color:var(--lime)}.code .c{color:var(--dim)}
+.packet{position:absolute;height:2px;left:0;right:0;top:-12px;background:linear-gradient(90deg,transparent,var(--lime),transparent);background-size:30% 100%;background-repeat:no-repeat;animation:run 3.4s linear infinite;opacity:.8}
+@keyframes run{from{background-position:-30% 0}to{background-position:130% 0}}
+/* guardrails */
+.caught{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:30px}
+.catch{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.catch .was{font-size:14px;color:#ffb3a3;background:rgba(255,107,74,.08);border:1px solid rgba(255,107,74,.25);padding:10px 12px;border-radius:10px;margin:10px 0}
+.catch .was s{text-decoration-color:rgba(255,107,74,.8)}
+.catch .fix{font-size:13.5px;color:var(--mut)}
+.catch .fix b{color:var(--lime);font-weight:600}
+/* dashboard */
+.dash{background:linear-gradient(180deg,var(--ink2),var(--ink));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.dhead{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:flex-end}
+.live{display:inline-flex;align-items:center;gap:8px;font:500 12.5px "JetBrains Mono",ui-monospace,Menlo,monospace;color:var(--ok)}
+.live.off{color:var(--warn)}.live.off .dot{background:var(--warn);animation:none}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:26px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px}
+.tile b{font:700 28px "Space Grotesk",Inter,system-ui,sans-serif;display:block}.tile span{color:var(--mut);font-size:12.5px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:14px;margin-top:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.panel h4{font-size:15.5px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.donut-wrap{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.lg{display:flex;align-items:center;gap:9px;font-size:14px;margin:7px 0}.lg i{width:11px;height:11px;border-radius:3px}.lg b{margin-left:auto;padding-left:18px}
+.bars .row{display:grid;grid-template-columns:140px 1fr 34px;gap:10px;align-items:center;margin:7px 0;font-size:13px;cursor:pointer}
+.bars .row:hover .nm{color:var(--txt)}
+.bars .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut)}
+.bars .tr{background:#1a2234;height:12px;border-radius:6px;overflow:hidden}
+.bars .fl{height:100%;border-radius:6px;animation:grow 1.1s cubic-bezier(.2,.8,.2,1)}@keyframes grow{from{width:0}}
+.bars .v{text-align:right;font-weight:600}
+.funnel .f{position:relative;height:36px;border-radius:9px;background:#1a2234;margin:8px 0;display:flex;align-items:center;padding:0 12px;overflow:hidden;font-size:13.5px}
+.funnel .f i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,rgba(198,255,77,.35),rgba(90,216,255,.25));animation:grow 1.1s cubic-bezier(.2,.8,.2,1)}
+.funnel .f span,.funnel .f b{position:relative}.funnel .f b{margin-left:auto}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 12px;align-items:center}
+.chip{background:var(--card);border:1px solid var(--line);color:var(--mut);padding:6px 12px;border-radius:999px;font:500 12.5px Inter;cursor:pointer}
+.chip.on{border-color:var(--lime);color:var(--txt);background:rgba(198,255,77,.08)}
+.search{background:var(--card);border:1px solid var(--line);color:var(--txt);padding:8px 12px;border-radius:10px;font:14px Inter;min-width:200px;margin-left:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;color:var(--dim);font:500 11.5px "JetBrains Mono",ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.06em;padding:10px;border-bottom:1px solid var(--line)}
+.tbl td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr.r{cursor:pointer;transition:background .15s}.tbl tr.r:hover{background:rgba(255,255,255,.025)}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+.tier{font:700 11.5px Inter;padding:3px 8px;border-radius:7px;color:#111}
+.st{font:500 11.5px Inter;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.st.ok{background:rgba(82,227,164,.14);color:var(--ok)}.st.warn{background:rgba(255,204,102,.14);color:var(--warn)}.st.mute{background:#1d2436;color:var(--mut)}
+.seg{font:500 11px "JetBrains Mono",ui-monospace,Menlo,monospace;color:var(--cyan)}
+.sm{font-size:12.5px;color:var(--dim)}
+/* drawer */
+.drawer{position:fixed;inset:0;z-index:100;display:none}
+.drawer.open{display:block}
+.drawer .bg{position:absolute;inset:0;background:rgba(3,5,10,.65);backdrop-filter:blur(3px)}
+.drawer .pane{position:absolute;right:0;top:0;bottom:0;width:min(720px,100%);background:var(--ink2);border-left:1px solid var(--line);overflow:auto;padding:28px;animation:slide .25s ease}
+@keyframes slide{from{transform:translateX(40px);opacity:.4}to{transform:none;opacity:1}}
+.pane h3{font-size:26px}
+.pane .x{position:absolute;right:18px;top:16px;background:var(--card);border:1px solid var(--line);color:var(--txt);width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:18px}
+.tabs{display:flex;gap:6px;margin:18px 0 14px;flex-wrap:wrap}
+.tabs button{background:transparent;border:1px solid var(--line);color:var(--mut);padding:7px 12px;border-radius:9px;font:600 13px Inter;cursor:pointer}
+.tabs button.on{background:var(--card);color:var(--txt);border-color:var(--line2)}
+.mail{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.mail .sub{font-weight:600;margin-bottom:8px}
+.mail pre{white-space:pre-wrap;font:14px/1.6 Inter;color:#cfd6e6}
+.mail .act{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.sig{list-style:none}.sig li{padding:9px 0;border-top:1px solid var(--line);font-size:14px;color:#cfd6e6}.sig li:first-child{border-top:0}
+.sig .t{font:500 11px "JetBrains Mono",ui-monospace,Menlo,monospace;color:var(--lime);margin-right:6px}
+.sig a{color:var(--cyan);font-size:12.5px}
+.sb{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.sb div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px}
+.sb b{display:block;font:700 18px "Space Grotesk",Inter,system-ui,sans-serif}.sb span{font-size:11px;color:var(--dim);font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+.flag{background:rgba(255,204,102,.08);border:1px solid rgba(255,204,102,.3);color:#ffe0a3;padding:10px 12px;border-radius:10px;font-size:13.5px;margin:12px 0}
+/* icp + plan */
+.icp{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:30px}
+@media(max-width:860px){.icp{grid-template-columns:1fr}}
+.rub{width:100%;font-size:13.5px;border-collapse:collapse;margin-top:10px}
+.rub td{padding:7px 0;border-top:1px dashed var(--line);color:var(--mut)}.rub td:last-child{text-align:right;color:var(--txt);font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+.weeks{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:30px}
+@media(max-width:900px){.weeks{grid-template-columns:1fr 1fr}}@media(max-width:520px){.weeks{grid-template-columns:1fr}}
+.week{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;position:relative}
+.week .w{font:500 12px "JetBrains Mono",ui-monospace,Menlo,monospace;color:var(--lime)}
+.week h4{margin:6px 0 8px;font-size:17px}.week ul{padding-left:16px;color:var(--mut);font-size:13.5px}.week li{margin:4px 0}
+.week .tg{margin-top:10px;font-size:12.5px;color:var(--txt);background:var(--card2);border-radius:9px;padding:8px 10px}
+.stack{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:30px}
+.stack .card{padding:16px}.stack h4{font-size:15px}.stack p{font-size:13px}
+.lim{width:100%;border-collapse:collapse;font-size:14px;margin-top:22px}
+.lim th,.lim td{padding:11px;border-bottom:1px solid var(--line);text-align:left}.lim th{color:var(--dim);font:500 11.5px "JetBrains Mono",ui-monospace,Menlo,monospace;text-transform:uppercase}
+.links-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:28px}
+.lk{display:block;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;transition:.2s}
+.lk:hover{border-color:var(--lime);transform:translateY(-2px)}
+.lk b{display:block;font:600 16px "Space Grotesk",Inter,system-ui,sans-serif;margin:8px 0 4px}.lk span{color:var(--mut);font-size:13.5px}
+footer{border-top:1px solid var(--line);padding:40px 0 60px;color:var(--mut);font-size:14px}
+.reveal{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s ease}.reveal.in{opacity:1;transform:none}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(30px);background:var(--lime);color:#0a0f02;font-weight:600;padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;z-index:200}
+.toast.show{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="#top"><i></i>Lab0 Pipeline Agent</a>
+  <div class="links"><a href="#problem">Why</a><a href="#workflow">Workflow</a><a href="#guardrails">Quality checks</a><a href="#dashboard">Live dashboard</a><a href="#plan">30-day plan</a><a href="#links">Files</a></div>
+  <a class="btn sm primary" href="#dashboard">Open live data</a>
+</div></nav>
+
+<header class="hero" id="top"><div class="grid-bg"></div><div class="wrap">
+  <span class="pill"><span class="dot"></span>Built for Lab0 (YC P26) · Founding GTM application</span>
+  <h1>An AI GTM agent that <em>finds, researches and pitches</em> Lab0's next customers.</h1>
+  <p class="lead">Every morning it looks for implementation partners and software vendors that feel Lab0's pain, scores them with evidence, drafts the outreach and the call brief, logs it in the CRM and tells a human who to contact today. Nothing is sent without a person checking it.</p>
+  <div class="cta">
+    <a class="btn primary" href="#dashboard">See the live dashboard</a>
+    <a class="btn" href="#workflow">How it works</a>
+    <a class="btn" id="sheetBtn" href="#" target="_blank" rel="noopener">Open the Google Sheet</a>
+    <a class="btn" href="https://github.com/utkarshkapoor95/lab0-pipeline-agent" target="_blank" rel="noopener">GitHub</a>
+  </div>
+  <div class="stats">
+    <div class="stat"><b data-k="accounts">-</b><span>accounts researched live</span></div>
+    <div class="stat"><b data-k="hotwarm">-</b><span>Hot or Warm fits</span></div>
+    <div class="stat"><b data-k="ready">-</b><span>passed the quality check</span></div>
+    <div class="stat"><b>3</b><span>n8n workflows running</span></div>
+    <div class="stat"><b>₹0</b><span>monthly cost (free tiers)</span></div>
+  </div>
+  <p class="note">Independent proof of work by Utkarsh Kapoor. Not affiliated with or endorsed by Lab0. Lab0 facts used here come from lab0.ai and Lab0's YC launch page.</p>
+</div></header>
+
+<section id="problem"><div class="wrap split">
+  <div class="reveal">
+    <span class="eyebrow">The job</span>
+    <h2 class="h2">The founding GTM hire has to fill the pipeline before there is a sales team.</h2>
+    <p class="lead">Lab0 sells an AI forward-deployed engineer that turns months of implementation work into days. The people who feel that pain are hard to find by hand: <b>system integrators</b> delivering Oracle, SAP, Dynamics 365, ServiceNow and Salesforce projects, and <b>software vendors</b> whose own implementation teams slow every go-live. This agent does the finding, the reading and the first draft, so the human spends time on conversations.</p>
+  </div>
+  <div class="vs reveal">
+    <div class="card bad"><h4>By hand</h4><ul><li>Google companies one by one</li><li>Guess who is a fit</li><li>Generic "hope you're well" emails</li><li>Walk into calls unprepared</li><li>CRM goes stale in a week</li></ul></div>
+    <div class="card good"><h4>With the agent</h4><ul><li>3 web searches per company</li><li>6-part score, every claim sourced</li><li>Emails built on their real signal</li><li>Call brief with 6 questions + objections</li><li>CRM and daily to-do list updated</li></ul></div>
+  </div>
+</div></section>
+
+<section id="workflow" style="padding-top:40px"><div class="wrap">
+  <div class="reveal">
+    <span class="eyebrow">Workflow</span>
+    <h2 class="h2">Three agents, one pipeline. Click any step.</h2>
+    <p class="lead">Built in n8n (a visual automation tool) on my own server. The AI only proposes: plain code checks every claim, recomputes every score and blocks anything it can't verify.</p>
+  </div>
+  <div class="agents" id="agentTabs">
+    <button class="on" data-a="0">1 · Research &amp; outreach agent</button>
+    <button data-a="1">2 · Daily follow-up agent</button>
+    <button data-a="2">3 · Live dashboard</button>
+  </div>
+  <div class="flow" id="flow"><div class="packet"></div></div>
+  <div class="detail" id="detail"></div>
+</div></section>
+
+<section id="guardrails" style="padding-top:40px"><div class="wrap">
+  <div class="reveal">
+    <span class="eyebrow">How I check the AI</span>
+    <h2 class="h2">Real mistakes the AI made, and the check that now catches each one.</h2>
+    <p class="lead">Lab0's job post asks how you check an agent's output. These came from live runs on 6 Dec 2026. Each one is now a rule in code and a test in the repo, so it can't slip through again.</p>
+  </div>
+  <div class="caught">
+    <div class="catch reveal"><span class="tag">Wrong contact</span><div class="was">Persona: <s>"Project Manager"</s>, a job the company was hiring for, not a buyer.</div><p class="fix"><b>Now:</b> only buyer roles pass (Founder, Head of Delivery, VP Professional Services...). Hiring titles are stripped in code.</p></div>
+    <div class="catch reveal"><span class="tag">Invented pilot</span><div class="was">Subject line: <s>"a 6-day pilot"</s>. Lab0 has never published a pilot length.</div><p class="fix"><b>Now:</b> any pilot length, number or date that isn't in the research or Lab0's public facts marks the draft <span class="mono">needs_review</span>.</p></div>
+    <div class="catch reveal"><span class="tag">Fake result</span><div class="was">Email 2: <s>"a pilot on a recent project showed a 10-day reduction"</s>.</div><p class="fix"><b>Now:</b> claimed results are flagged. The only result allowed is Lab0's public one: an AEM UAT cut from three months to two weeks.</p></div>
+    <div class="catch reveal"><span class="tag">Wrong platform</span><div class="was">To an Oracle partner: <s>"your upcoming Oracle S/4HANA projects"</s> (S/4HANA is SAP).</div><p class="fix"><b>Now:</b> naming a platform the company doesn't work on is flagged.</p></div>
+    <div class="catch reveal"><span class="tag">Made-up source</span><div class="was">A signal with a link that never came back from the search.</div><p class="fix"><b>Now:</b> every signal must carry a URL returned by the search. Others are deleted, and high scores without evidence are capped.</p></div>
+    <div class="catch reveal"><span class="tag">Duplicates</span><div class="was">Running a company twice created a second CRM deal and a second Sheet row.</div><p class="fix"><b>Now:</b> one row per company (update, not append) and one HubSpot deal per company (found and updated).</p></div>
+  </div>
+</div></section>
+
+<section class="dash" id="dashboard"><div class="wrap">
+  <div class="dhead reveal">
+    <div><span class="eyebrow">Live dashboard</span><h2 class="h2">Straight from the agent's Google Sheet.</h2>
+    <p class="lead">This section reads the same Sheet the agent writes to, every time the page opens. Click a company to see its research, sources, emails and call brief.</p></div>
+    <div style="text-align:right"><div class="live" id="liveBadge"><span class="dot"></span><span id="liveTxt">Connecting to the Sheet…</span></div><div class="sm" id="lastRun"></div></div>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <div class="charts">
+    <div class="panel"><h4>Tier split</h4><div class="donut-wrap"><svg id="donut" width="170" height="170" viewBox="0 0 170 170"></svg><div id="legend"></div></div></div>
+    <div class="panel"><h4>Pipeline funnel</h4><div class="funnel" id="funnel"></div></div>
+    <div class="panel"><h4>Fit score by company <span class="sm">70+ Hot · 50 to 69 Warm</span></h4><div class="bars" id="bars"></div></div>
+    <div class="panel"><h4>Segment and platform</h4><div class="bars" id="mix"></div></div>
+  </div>
+  <div class="panel" style="margin-top:14px"><h4>Today's actions <span class="sm" id="actDate"></span></h4><div id="actions" class="sm">Loading…</div></div>
+  <div class="filters" id="filters"></div>
+  <div class="tw"><table class="tbl"><thead><tr><th>Company</th><th>Segment</th><th>Tier</th><th>Status</th><th>Best angle</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="sm">Loading live data…</td></tr></tbody></table></div>
+  <p class="note">Contacts are roles, not guessed names or emails. Drafts marked "Needs review" failed the quality check and would not be sent. No email has been sent to any company.</p>
+</div></section>
+
+<section id="icp"><div class="wrap">
+  <div class="reveal"><span class="eyebrow">Who it targets</span><h2 class="h2">Two kinds of buyer, read straight from Lab0's own pages.</h2>
+  <p class="lead">lab0.ai sells to system integrators ("[your firm] powered by Lab0") and enterprises. Lab0's YC launch pitches software vendors with 20+ person implementation teams. The agent scores both, with dated deadlines as the reason to talk now.</p></div>
+  <div class="icp">
+    <div class="card reveal"><span class="tag">Segment SI</span><h3>Implementation partners</h3><p>25 to 500 people, Oracle, SAP, Dynamics 365, ServiceNow or Salesforce specialists in India, the GCC and the US. Buyer: Founder, Head of Delivery, Practice Head.</p>
+      <table class="rub"><tr><td>Platform fit (Oracle highest)</td><td>25</td></tr><tr><td>Size fit</td><td>20</td></tr><tr><td>Dated deadline exposure</td><td>20</td></tr><tr><td>Delivery pressure (hiring)</td><td>20</td></tr><tr><td>AI openness</td><td>10</td></tr><tr><td>Region</td><td>5</td></tr></table></div>
+    <div class="card reveal"><span class="tag">Segment Vendor</span><h3>Software vendors with implementation teams</h3><p>B2B platforms where every customer needs configuration and integration before go-live. Buyer: VP Professional Services, Head of Implementation, Head of Customer Success.</p>
+      <table class="rub"><tr><td>Go-live needs heavy configuration</td><td>25</td></tr><tr><td>Implementation team size (20+)</td><td>20</td></tr><tr><td>Long go-lives / backlog</td><td>20</td></tr><tr><td>Hiring implementation staff</td><td>20</td></tr><tr><td>AI openness</td><td>10</td></tr><tr><td>Region</td><td>5</td></tr></table></div>
+  </div>
+  <div class="cards">
+    <div class="card reveal"><div class="ico">⏱</div><h3>Dated hooks</h3><p>UAE e-invoicing (1 Jan 2027 and 1 Jul 2027), Dynamics NAV 2017 support ends 11 Jan 2027, SAP ECC mainstream maintenance ends 2027, Oracle EBS 12.2 module support Dec 2027, AEM 6.5 on-prem 28 Feb 2027.</p></div>
+    <div class="card reveal"><div class="ico">⊘</div><h3>Left out on purpose</h3><p>Big Four firms and IT services giants are marked founder-led: the agent prepares them, the founders sell to them.</p></div>
+    <div class="card reveal"><div class="ico">20+5</div><h3>Target list</h3><p>20 researched implementation partners plus 5 software vendors, run in batches of 5 to 10 a day inside free-tier limits.</p></div>
+  </div>
+</div></section>
+
+<section id="plan" style="padding-top:30px"><div class="wrap">
+  <div class="reveal"><span class="eyebrow">If I join</span><h2 class="h2">My first 30 days as Lab0's founding GTM hire.</h2><p class="lead">A working plan to agree with the founders in week 1. Targets are what I'd hold myself to, not promises.</p></div>
+  <div class="weeks">
+    <div class="week reveal"><span class="w">WEEK 1</span><h4>Learn and set up</h4><ul><li>Sit in on founder calls, learn the demo</li><li>Agree ICP, rubric and do-not-contact list</li><li>Point the agent at Lab0's own CRM</li><li>Two message tracks: Oracle partners, UAE e-invoicing</li></ul><div class="tg">ICP one-pager + 2 approved sequences</div></div>
+    <div class="week reveal"><span class="w">WEEK 2</span><h4>Build the pipeline</h4><ul><li>Run the agent on 150 accounts (SIs + vendors)</li><li>Hand-check the top 40, find named contacts</li><li>Founders review the first 10 sends</li></ul><div class="tg">150 researched · 40 contacted · 4 to 6 replies</div></div>
+    <div class="week reveal"><span class="w">WEEK 3</span><h4>Discovery</h4><ul><li>Run calls with the agent's brief</li><li>Objection log: what stalls, what predicts replies</li><li>Retune scoring with real reply data</li></ul><div class="tg">6 to 8 discovery calls · 3 qualified</div></div>
+    <div class="week reveal"><span class="w">WEEK 4</span><h4>First pilots</h4><ul><li>Pilot proposals with the founders</li><li>Report what segment and message worked</li><li>Plan month 2 around the winner</li></ul><div class="tg">2 pilot proposals · weekly pipeline review</div></div>
+  </div>
+</div></section>
+
+<section id="stack" style="padding-top:30px"><div class="wrap">
+  <div class="reveal"><span class="eyebrow">Under the hood</span><h2 class="h2">Built with free tools, so it costs ₹0 to run.</h2></div>
+  <div class="stack">
+    <div class="card reveal"><h4>n8n</h4><p>Visual automation tool, self-hosted on my server. Runs all 3 workflows.</p></div>
+    <div class="card reveal"><h4>Tavily</h4><p>Search engine built for AI agents. 3 searches per company.</p></div>
+    <div class="card reveal"><h4>Groq · gpt-oss-120b</h4><p>Fast AI model for research, scoring, emails and call briefs, in strict JSON.</p></div>
+    <div class="card reveal"><h4>Google Sheets</h4><p>The agent's database, and the source of this dashboard.</p></div>
+    <div class="card reveal"><h4>HubSpot CRM</h4><p>One company and one deal per account that passes the quality check.</p></div>
+    <div class="card reveal"><h4>Plain code checks</h4><p>JavaScript rules for sources, scores, numbers, platforms and roles. 31 offline tests.</p></div>
+  </div>
+  <table class="lim"><tr><th>Service</th><th>Free limit</th><th>What it means here</th></tr>
+    <tr><td>Groq</td><td>30 requests/min, 200K tokens/day</td><td>About 20 accounts a day (a 65-second pause between accounts keeps it inside the per-minute limit)</td></tr>
+    <tr><td>Tavily</td><td>1,000 searches/month</td><td>About 300 accounts a month</td></tr>
+    <tr><td>HubSpot / Sheets / n8n</td><td>Free CRM, free Sheets, self-hosted</td><td>₹0</td></tr></table>
+</div></section>
+
+<section id="links" style="padding-top:30px"><div class="wrap">
+  <div class="reveal"><span class="eyebrow">Everything, in one place</span><h2 class="h2">Files and live links.</h2></div>
+  <div class="links-grid">
+    <a class="lk reveal" href="#dashboard"><span class="tag">Live</span><b>Live dashboard</b><span>Scores, sources, emails and call briefs from the Sheet.</span></a>
+    <a class="lk reveal" id="sheetLink" href="#" target="_blank" rel="noopener"><span class="tag">Live</span><b>Google Sheet (view only)</b><span>Every row the agent writes, plus today's actions.</span></a>
+    <a class="lk reveal" href="https://github.com/utkarshkapoor95/lab0-pipeline-agent" target="_blank" rel="noopener"><span class="tag">Code</span><b>GitHub repository</b><span>3 n8n workflows, prompts, tests and the setup guide.</span></a>
+    <a class="lk reveal" href="Lab0_GTM_Proof_Pack.pdf" target="_blank" rel="noopener"><span class="tag">PDF</span><b>GTM proof pack</b><span>Target accounts, outreach samples, a call brief and the 30-day plan.</span></a>
+    <a class="lk reveal" href="https://github.com/utkarshkapoor95/lab0-pipeline-agent/tree/main/workflow" target="_blank" rel="noopener"><span class="tag">n8n</span><b>Workflow files</b><span>Import into any n8n in a minute.</span></a>
+    <a class="lk reveal" href="https://github.com/utkarshkapoor95/lab0-pipeline-agent/blob/main/data/target_accounts.xlsx" target="_blank" rel="noopener"><span class="tag">Data</span><b>Hand-researched target list</b><span>20 implementation partners with sourced signals.</span></a>
+  </div>
+</div></section>
+
+<footer><div class="wrap" style="display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between;align-items:center">
+  <div><b style="color:var(--txt);font-family:'Space Grotesk'">Utkarsh Kapoor</b> · AI and marketing automation · Founder, Autothynk<br><span class="dim">Built in December 2026 as proof of work for Lab0's Founding GTM (AI-native) role.</span></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn sm" href="https://www.linkedin.com/in/utkarsh-kapoor-618256203" target="_blank" rel="noopener">LinkedIn</a><a class="btn sm" href="https://github.com/utkarshkapoor95" target="_blank" rel="noopener">GitHub</a><a class="btn sm" href="https://autothynk.com" target="_blank" rel="noopener">autothynk.com</a></div>
+</div></footer>
+
+<div class="drawer" id="drawer"><div class="bg" data-close></div><div class="pane" id="pane"></div></div>
+<div class="toast" id="toast">Copied</div>
+
+<script>
+(function(){
+const SHEET_ID = '1MVkBvUxvXgbY8JMm61ShwXhIqmngHp9kxMzFHSz-UkM';
+const SHEET_URL = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/edit?usp=sharing';
+document.getElementById('sheetBtn').href = SHEET_URL;
+document.getElementById('sheetLink').href = SHEET_URL;
+const COLORS = { Hot: '#ff6b4a', Warm: '#ffbe3d', Cold: '#6f8cff' };
+const $ = s => document.querySelector(s);
+const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const k in (attrs || {})) { if (k === 'class') e.className = attrs[k]; else if (k === 'style') e.style.cssText = attrs[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]); else e.setAttribute(k, attrs[k]); } for (const kid of kids.flat()) { if (kid == null || kid === false) continue; e.append(kid.nodeType ? kid : document.createTextNode(String(kid))); } return e; };
+const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+const safeUrl = u => /^https?:\/\//i.test(u) ? u : null;
+
+/* ---------- reveal on scroll ---------- */
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+document.querySelectorAll('.reveal').forEach(n => io.observe(n));
+
+/* ---------- workflow explorer ---------- */
+const AGENTS = [
+  [
+    { t: 'Target list', w: 'code', d: '25 accounts: 20 implementation partners and 5 software vendors, best fits first. Or type one company into a form.', in: 'Company, website, platform hint', out: '5 to 10 accounts per run', ex: '{ "company": "Conneqtion Group",\n  "website": "conneqtiongroup.com",\n  "platform_hint": "Oracle" }' },
+    { t: 'Web research', w: 'tool', d: 'Tavily runs 3 searches per company: profile and size, hiring signals, news and deadlines. Duplicate links are removed.', in: 'Company name + website', out: 'Numbered snippets, each with its URL', ex: '[1] Hiring: Oracle SCM Solution Architect\n    https://in.jooble.org/jdp/...\n[2] Winner, 2026 Oracle Partner Award\n    https://conneqtiongroup.com/news/...' },
+    { t: 'Score the fit', w: 'ai', d: 'The AI reads only those snippets, picks the segment (SI or Vendor), fills the 6-part rubric and lists buyer roles, with a source link for every claim.', in: 'Research snippets + rubric', out: 'Strict JSON: signals, scores, angle', ex: '"scores": { "platform_fit": 25,\n  "size_fit": 8, "deadline_exposure": 0,\n  "delivery_pressure": 20,\n  "ai_openness": 5, "region": 3 }' },
+    { t: 'Guardrails', w: 'code', d: 'Code deletes signals whose link never came from the search, caps scores that lack evidence, keeps buyer roles only and recomputes the total. Hot 70+, Warm 50 to 69, Cold below 50.', in: 'AI proposal', out: 'Verified account + tier', ex: '<span class="c">// the AI proposes, code decides</span>\n<span class="k">if</span> (!allowed.has(signal.source_url))\n  <span class="s">drop(signal)</span>\n<span class="k">if</span> (score.delivery_pressure > 10 && !hasHiring)\n  <span class="s">cap(10)</span>' },
+    { t: 'Draft outreach', w: 'ai', d: 'For Hot and Warm accounts: 3 emails and a LinkedIn note built on the company\'s own signal, using only Lab0\'s public facts. SIs and vendors get different pitches.', in: 'Verified account', out: 'Email 1, 2, 3 + LinkedIn note', ex: 'Email 1, max 110 words\nOpens with THEIR signal\nEnds with a low-friction question\nSigned: Utkarsh, Lab0' },
+    { t: 'Call brief', w: 'ai', d: 'A one-page brief: why now, likely pains, 6 discovery questions in call order, 3 objection answers and a pilot idea.', in: 'Verified account', out: 'Discovery brief', ex: '1. Walk me through a typical delivery today\n2. Where do projects stall?\n3. Fixed-bid vs T&M mix?\n...' },
+    { t: 'Quality gate', w: 'code', d: 'Checks word limits, banned hype words, that the company is named, every number and date, invented results, pilot lengths and wrong platforms. Any failure = needs_review.', in: 'Drafts + brief', out: 'ready_for_review or needs_review', ex: 'qa_issues: "Possible invented result:\n  \\"a pilot showed a 10-day reduction\\""\nstatus: needs_review\npush_hubspot: false' },
+    { t: 'Google Sheet', w: 'tool', d: 'One row per company with 33 columns. If the company already exists, its row is updated instead of duplicated.', in: 'Final row', out: 'Sheet1 (the source of this dashboard)', ex: 'operation: appendOrUpdate\nmatch on: company' },
+    { t: 'HubSpot CRM', w: 'tool', d: 'For rows that pass: find or create the company, then find its Lab0 deal and update it, or create one. Hot and Warm go to different stages.', in: 'Passing rows', out: 'Company + one deal', ex: 'Lab0 | Conneqtion Group (Warm 61)\nstage: qualifiedtobuy' },
+    { t: 'Human check', w: 'human', d: 'Nothing is sent automatically. A person reads the draft, sends it and types the send date into the Sheet, which starts the follow-up clock.', in: 'Ready drafts', out: 'Sent email + date', ex: 'human_check: 2026-12-07' },
+  ],
+  [
+    { t: 'Every weekday 9:30', w: 'tool', d: 'A schedule starts the agent at 9:30 am IST, Monday to Friday. It can also be run by hand.', in: 'Clock', out: 'Start', ex: 'cron: 30 9 * * 1-5\ntimezone: Asia/Kolkata' },
+    { t: 'Read the pipeline', w: 'tool', d: 'Reads every row from the Sheet and keeps the latest row per company.', in: 'Sheet1', out: 'Accounts with status and send date', ex: 'status: ready_for_review\nhuman_check: 2026-12-04' },
+    { t: 'Plan today', w: 'code', d: 'Follow-up cadence: day 0 email 1, day 1 LinkedIn note, day 3 email 2, day 7 email 3, day 10 call. Missed steps show as overdue; flagged drafts get "fix first".', in: 'Accounts', out: 'Today\'s actions', ex: 'Day 3: Send follow-up email 2\nmessage_to_send: <the exact text>' },
+    { t: 'Stale deals', w: 'tool', d: 'Asks HubSpot for Lab0 deals nobody has touched for 7+ days, so the CRM never goes quiet.', in: 'HubSpot search', out: 'Deals to update', ex: 'hs_lastmodifieddate < today - 7 days' },
+    { t: 'Daily Actions tab', w: 'tool', d: 'Writes the sorted to-do list (Hot first) into the "Daily Actions" tab, with the exact message to send. A Telegram summary is optional.', in: 'Actions', out: 'Today\'s list in the Sheet', ex: '1. [Email] Conneqtion Group: send email 1\n2. [Review] SAVIC: fix QA issues' },
+  ],
+  [
+    { t: 'Page opens', w: 'human', d: 'Anyone opens this page. No login, no app to install.', in: 'Visitor', out: 'Request', ex: 'lab.autothynk.com/#dashboard' },
+    { t: 'Read the Sheet', w: 'tool', d: 'The page reads Sheet1 and the Daily Actions tab directly from Google Sheets (view-only), so it always shows the agent\'s latest run.', in: 'Google Sheets', out: 'Rows', ex: 'gviz query · Sheet1 + Daily Actions' },
+    { t: 'Latest per company', w: 'code', d: 'Keeps the newest row per company and sorts by score.', in: 'Rows', out: 'Accounts', ex: 'latest[company] = newest processed_at' },
+    { t: 'Charts', w: 'code', d: 'Tier donut, funnel, score bars, segment and platform mix, today\'s actions.', in: 'Accounts', out: 'Dashboard', ex: 'Researched → Hot/Warm → Passed check → Sent' },
+    { t: 'Account drawer', w: 'human', d: 'Click a company: research summary, sourced signals, score breakdown, all emails with copy and open-in-mail buttons, call brief.', in: 'Click', out: 'Full account view', ex: 'Open in email app · Copy' },
+  ],
+];
+let agentIdx = 0, stepIdx = 0;
+const flow = $('#flow'), detail = $('#detail');
+const WHO = { ai: 'AI', code: 'CODE', tool: 'TOOL', human: 'HUMAN' };
+function renderFlow() {
+  flow.querySelectorAll('.step').forEach(n => n.remove());
+  AGENTS[agentIdx].forEach((s, i) => {
+    flow.append(el('div', { class: 'step' + (i === stepIdx ? ' on' : ''), onclick: () => { stepIdx = i; renderFlow(); } },
+      el('div', { class: 'n mono' }, String(i + 1).padStart(2, '0')), el('h4', null, s.t), el('p', null, s.d.split('. ')[0] + '.'), el('span', { class: 'who ' + s.w }, WHO[s.w])));
+  });
+  const s = AGENTS[agentIdx][stepIdx];
+  detail.innerHTML = '';
+  const left = el('div', null, el('span', { class: 'who ' + s.w }, WHO[s.w]), el('h3', { style: 'margin-top:10px' }, s.t), el('p', { class: 'muted' }, s.d),
+    el('dl', { class: 'kv' }, el('dt', null, 'INPUT'), el('dd', null, s.in), el('dt', null, 'OUTPUT'), el('dd', null, s.out)),
+    el('div', { style: 'display:flex;gap:8px;margin-top:16px' },
+      el('button', { class: 'btn sm', onclick: () => { stepIdx = Math.max(0, stepIdx - 1); renderFlow(); } }, '← Prev'),
+      el('button', { class: 'btn sm', onclick: () => { stepIdx = Math.min(AGENTS[agentIdx].length - 1, stepIdx + 1); renderFlow(); } }, 'Next →')));
+  const right = el('div', { class: 'code' }); right.innerHTML = s.ex; // static, authored above
+  detail.append(left, right);
+}
+document.querySelectorAll('#agentTabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#agentTabs button').forEach(x => x.classList.remove('on')); b.classList.add('on');
+  agentIdx = +b.dataset.a; stepIdx = 0; renderFlow();
+}));
+renderFlow();
+
+/* ---------- live data (Google Sheets gviz, JSONP so no CORS issues) ---------- */
+function loadSheet(name) {
+  if (window.__LAB0_TEST && window.__LAB0_TEST[name]) return Promise.resolve(window.__LAB0_TEST[name]);
+  return new Promise((resolve, reject) => {
+    const cb = '__lab0cb_' + name.replace(/\W/g, '') + '_' + Date.now();
+    const s = document.createElement('script');
+    const t = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, 15000);
+    function cleanup() { clearTimeout(t); delete window[cb]; s.remove(); }
+    window[cb] = resp => {
+      cleanup();
+      try {
+        if (resp.status === 'error') throw new Error((resp.errors || [{}])[0].detailed_message || 'sheet error');
+        const cols = resp.table.cols.map((c, i) => (c.label || '').trim() || ('col' + i));
+        const rows = resp.table.rows.map(r => { const o = {}; cols.forEach((c, i) => { const cell = r.c[i]; o[c] = cell ? (cell.v != null ? cell.v : '') : ''; }); return o; });
+        resolve(rows);
+      } catch (e) { reject(e); }
+    };
+    s.src = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?headers=1&sheet=' + encodeURIComponent(name) + '&tqx=out:json;responseHandler:' + cb;
+    s.onerror = () => { cleanup(); reject(new Error('blocked')); };
+    document.head.append(s);
+  });
+}
+
+let ACC = [], FILTER = { seg: 'All', tier: 'All', status: 'All', q: '' };
+function statusInfo(s) { return { ready_for_review: ['Ready to send', 'ok'], needs_review: ['Needs review', 'warn'], nurture_later: ['Nurture later', 'mute'] }[s] || [s || '-', 'mute']; }
+function segOf(r) { const s = String(r.segment || ''); if (/vendor/i.test(s) || /vendor/i.test(String(r.platform || ''))) return 'Vendor'; if (/^SI$/i.test(s)) return 'SI'; return s || 'Other'; }
+
+function renderDashboard(rows, actions) {
+  const latest = {};
+  rows.filter(r => r.company).forEach(r => { if (!latest[r.company] || String(r.processed_at) > String(latest[r.company].processed_at)) latest[r.company] = r; });
+  ACC = Object.values(latest).sort((a, b) => num(b.score) - num(a.score));
+  const c = f => ACC.filter(f).length;
+  const hot = c(r => r.tier === 'Hot'), warm = c(r => r.tier === 'Warm'), cold = c(r => r.tier === 'Cold');
+  const ready = c(r => r.status === 'ready_for_review'), review = c(r => r.status === 'needs_review');
+  const sent = c(r => /\d{4}-\d{2}-\d{2}/.test(String(r.human_check || '')));
+  const avg = ACC.length ? Math.round(ACC.reduce((s, r) => s + num(r.score), 0) / ACC.length) : 0;
+  const last = ACC.map(r => String(r.processed_at || '')).sort().pop() || '';
+  if (last) $('#lastRun').textContent = 'Last agent run: ' + new Date(last).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+  document.querySelectorAll('[data-k="accounts"]').forEach(n => n.textContent = ACC.length);
+  document.querySelectorAll('[data-k="hotwarm"]').forEach(n => n.textContent = hot + warm);
+  document.querySelectorAll('[data-k="ready"]').forEach(n => n.textContent = ready);
+  const tiles = $('#tiles'); tiles.innerHTML = '';
+  [['Accounts researched', ACC.length], ['Hot (70+)', hot], ['Warm (50 to 69)', warm], ['Average score', avg], ['Ready to send', ready], ['Needs review', review], ['Email 1 sent', sent]]
+    .forEach(([k, v]) => tiles.append(el('div', { class: 'tile' }, el('b', null, v), el('span', null, k))));
+  // donut
+  const svg = $('#donut'); svg.innerHTML = ''; const parts = [['Hot', hot], ['Warm', warm], ['Cold', cold]]; const total = hot + warm + cold || 1;
+  const R = 70, r0 = 46, cx = 85, cy = 85; let a = -Math.PI / 2; const NS = 'http://www.w3.org/2000/svg';
+  parts.filter(p => p[1] > 0).forEach(([k, v]) => {
+    const a2 = a + v / total * Math.PI * 2, large = a2 - a > Math.PI ? 1 : 0, P = (rr, aa) => (cx + rr * Math.cos(aa)) + ',' + (cy + rr * Math.sin(aa));
+    const d = v === total ? `M${cx},${cy - R}A${R},${R} 0 1 1 ${cx - .01},${cy - R}L${cx - .01},${cy - r0}A${r0},${r0} 0 1 0 ${cx},${cy - r0}Z` : `M${P(R, a)}A${R},${R} 0 ${large} 1 ${P(R, a2)}L${P(r0, a2)}A${r0},${r0} 0 ${large} 0 ${P(r0, a)}Z`;
+    const path = document.createElementNS(NS, 'path'); path.setAttribute('d', d); path.setAttribute('fill', COLORS[k]); const tt = document.createElementNS(NS, 'title'); tt.textContent = k + ': ' + v; path.append(tt); svg.append(path); a = a2;
+  });
+  const t1 = document.createElementNS(NS, 'text'); t1.setAttribute('x', 85); t1.setAttribute('y', 88); t1.setAttribute('text-anchor', 'middle'); t1.setAttribute('style', 'fill:#e8ecf5;font:700 30px Space Grotesk,Inter,sans-serif'); t1.textContent = ACC.length; svg.append(t1);
+  const t2 = document.createElementNS(NS, 'text'); t2.setAttribute('x', 85); t2.setAttribute('y', 108); t2.setAttribute('text-anchor', 'middle'); t2.setAttribute('style', 'fill:#8f9ab3;font:12px Inter'); t2.textContent = 'accounts'; svg.append(t2);
+  const lg = $('#legend'); lg.innerHTML = ''; parts.forEach(([k, v]) => lg.append(el('div', { class: 'lg' }, el('i', { style: 'background:' + COLORS[k] }), k, el('b', null, v))));
+  // funnel
+  const fn = $('#funnel'); fn.innerHTML = ''; const fmax = Math.max(1, ACC.length);
+  [['Researched', ACC.length], ['Hot or Warm', hot + warm], ['Passed quality check', ready], ['Email 1 sent', sent]].forEach(([k, v]) => {
+    const i = el('i', { style: 'width:' + Math.max(3, v / fmax * 100) + '%' }); fn.append(el('div', { class: 'f' }, i, el('span', null, k), el('b', null, v)));
+  });
+  // bars
+  const bars = $('#bars'); bars.innerHTML = '';
+  ACC.slice(0, 12).forEach(r => { const f = el('div', { class: 'fl', style: 'width:' + Math.min(100, num(r.score)) + '%;background:' + (COLORS[r.tier] || '#888') }); bars.append(el('div', { class: 'row', title: r.company, onclick: () => openDrawer(r) }, el('span', { class: 'nm' }, r.company), el('span', { class: 'tr' }, f), el('span', { class: 'v' }, num(r.score)))); });
+  // mix
+  const mix = $('#mix'); mix.innerHTML = ''; const cnt = {};
+  ACC.forEach(r => { const k = segOf(r) === 'Vendor' ? 'Vendor · ' + (String(r.platform || '').replace(/^Software vendor\s*\(?|\)$/gi, '').trim() || 'own product') : 'SI · ' + (String(r.platform || 'Other').split(/[\/,(]/)[0].trim()); cnt[k] = (cnt[k] || 0) + 1; });
+  const mmax = Math.max(1, ...Object.values(cnt));
+  Object.entries(cnt).sort((a, b) => b[1] - a[1]).forEach(([k, v]) => { const f = el('div', { class: 'fl', style: 'width:' + (v / mmax * 100) + '%;background:' + (k.startsWith('Vendor') ? 'var(--cyan)' : 'var(--lime)') }); mix.append(el('div', { class: 'row' }, el('span', { class: 'nm' }, k), el('span', { class: 'tr' }, f), el('span', { class: 'v' }, v))); });
+  // actions
+  const aDate = actions.map(x => String(x.date || '')).filter(Boolean).sort().pop() || '';
+  const todays = actions.filter(x => String(x.date) === aDate && x.company && x.company !== '-');
+  $('#actDate').textContent = aDate ? 'from the Daily Follow-up Agent, ' + aDate : '';
+  const act = $('#actions'); act.innerHTML = '';
+  if (!todays.length) act.textContent = aDate ? 'Nothing due on ' + aDate + '.' : 'The follow-up agent has not written a list yet.';
+  else {
+    const t = el('table', { class: 'tbl' }, el('tr', null, el('th', null, 'Channel'), el('th', null, 'Company'), el('th', null, 'What to do'), el('th', null, '')));
+    todays.forEach(x => t.append(el('tr', null, el('td', null, el('span', { class: 'tag' }, x.channel)), el('td', null, el('b', { style: 'color:var(--txt)' }, x.company), el('div', { class: 'sm' }, [x.tier, x.score].filter(Boolean).join(' '))), el('td', { style: 'color:#cfd6e6' }, x.action, el('div', { class: 'sm' }, String(x.why || '').slice(0, 160))),
+      el('td', null, x.message_to_send ? el('button', { class: 'btn sm', onclick: () => copy(x.message_to_send) }, 'Copy message') : ''))));
+    act.append(el('div', { class: 'tw', style: 'border:0' }, t));
+  }
+  renderFilters(); renderRows();
+}
+
+function renderFilters() {
+  const f = $('#filters'); f.innerHTML = '';
+  const group = (key, opts) => opts.forEach(o => f.append(el('button', { class: 'chip' + (FILTER[key] === o ? ' on' : ''), onclick: () => { FILTER[key] = o; renderFilters(); renderRows(); } }, o)));
+  group('seg', ['All', 'SI', 'Vendor']); f.append(el('span', { class: 'dim' }, '·'));
+  group('tier', ['All', 'Hot', 'Warm', 'Cold'].map(x => x)); f.append(el('span', { class: 'dim' }, '·'));
+  ['Ready to send', 'Needs review'].forEach(o => f.append(el('button', { class: 'chip' + (FILTER.status === o ? ' on' : ''), onclick: () => { FILTER.status = FILTER.status === o ? 'All' : o; renderFilters(); renderRows(); } }, o)));
+  const s = el('input', { class: 'search', placeholder: 'Search company…', value: FILTER.q }); s.addEventListener('input', e => { FILTER.q = e.target.value; renderRows(); }); f.append(s);
+}
+function renderRows() {
+  const tb = $('#rows'); tb.innerHTML = '';
+  const list = ACC.filter(r => (FILTER.seg === 'All' || segOf(r) === FILTER.seg) && (FILTER.tier === 'All' || r.tier === FILTER.tier) && (FILTER.status === 'All' || statusInfo(r.status)[0] === FILTER.status) && (!FILTER.q || String(r.company).toLowerCase().includes(FILTER.q.toLowerCase())));
+  if (!list.length) { tb.append(el('tr', null, el('td', { colspan: 5, class: 'sm' }, 'No accounts match.'))); return; }
+  list.forEach(r => { const [lbl, cls] = statusInfo(r.status);
+    tb.append(el('tr', { class: 'r', onclick: () => openDrawer(r) },
+      el('td', null, el('b', null, r.company), el('div', { class: 'sm' }, [r.website, r.hq].filter(Boolean).join(' · '))),
+      el('td', null, el('span', { class: 'seg' }, segOf(r)), el('div', { class: 'sm' }, String(r.platform || ''))),
+      el('td', { style: 'white-space:nowrap' }, el('span', { class: 'tier', style: 'background:' + (COLORS[r.tier] || '#888') }, r.tier || '-'), ' ', el('b', null, num(r.score))),
+      el('td', null, el('span', { class: 'st ' + cls }, lbl)),
+      el('td', { style: 'color:#cfd6e6;max-width:420px' }, String(r.best_angle || ''), el('div', { class: 'sm', style: 'color:var(--lime);margin-top:4px' }, 'Open research, emails and brief →')))); });
+}
+
+/* ---------- drawer ---------- */
+function splitMail(text) { const t = String(text || ''); const i = t.indexOf('\n\n'); return i > 0 && i < 140 ? [t.slice(0, i), t.slice(i + 2)] : ['', t]; }
+function mailBlock(title, subject, body, note) {
+  if (!body) return null;
+  const href = 'mailto:?subject=' + encodeURIComponent(subject || '') + '&body=' + encodeURIComponent(body);
+  return el('div', { class: 'mail' }, el('div', { class: 'sm mono' }, title + (note ? ' · ' + note : '')), subject ? el('div', { class: 'sub' }, subject) : null, el('pre', null, body),
+    el('div', { class: 'act' }, el('a', { class: 'btn sm', href }, 'Open in email app'), el('button', { class: 'btn sm', onclick: () => copy((subject ? subject + '\n\n' : '') + body) }, 'Copy')));
+}
+function openDrawer(r) {
+  const pane = $('#pane'); pane.innerHTML = ''; const [lbl, cls] = statusInfo(r.status);
+  pane.append(el('button', { class: 'x', 'data-close': '1' }, '×'),
+    el('span', { class: 'seg' }, segOf(r) + ' · ' + String(r.platform || '')), el('h3', { style: 'margin:6px 0' }, r.company),
+    el('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, el('span', { class: 'tier', style: 'background:' + (COLORS[r.tier] || '#888') }, (r.tier || '-') + ' ' + num(r.score)), el('span', { class: 'st ' + cls }, lbl),
+      safeUrl('https://' + String(r.website || '').replace(/^https?:\/\//, '')) && r.website ? el('a', { class: 'sm', href: 'https://' + String(r.website).replace(/^https?:\/\//, ''), target: '_blank', rel: 'noopener', style: 'color:var(--cyan)' }, r.website) : null),
+    el('p', { class: 'muted', style: 'margin-top:12px' }, String(r.summary || '')));
+  if (r.status === 'needs_review' && r.qa_issues) pane.append(el('div', { class: 'flag' }, 'Held back by the quality check: ' + r.qa_issues));
+  const tabs = el('div', { class: 'tabs' }); const body = el('div');
+  const T = {
+    'Research': () => { const b = el('div');
+      const sc = {}; String(r.score_breakdown || '').split('|').forEach(p => { const [k, v] = p.split(':').map(x => x && x.trim()); if (k) sc[k] = v; });
+      b.append(el('div', { class: 'sb' }, ...Object.entries(sc).map(([k, v]) => el('div', null, el('b', null, v), el('span', null, k.replace(/_/g, ' '))))));
+      b.append(el('h4', { style: 'margin:18px 0 6px' }, 'Best angle'), el('p', { class: 'muted' }, String(r.best_angle || '-')));
+      b.append(el('h4', { style: 'margin:16px 0 6px' }, 'Why now'), el('p', { class: 'muted' }, String(r.why_now || r.deadline_hook || '-')));
+      b.append(el('h4', { style: 'margin:16px 0 6px' }, 'Who to contact'), el('p', { class: 'muted' }, String(r.target_roles || r.persona || '-')));
+      if (r.missing_info) b.append(el('h4', { style: 'margin:16px 0 6px' }, 'Still unknown'), el('p', { class: 'sm' }, String(r.missing_info)));
+      return b; },
+    'Sources': () => { const ul = el('ul', { class: 'sig' });
+      String(r.signals || '').split('\n').filter(Boolean).forEach(line => { const m = line.match(/^\[(\w+)\]\s*(.*?)\s*\((https?:\/\/[^)\s]+)\)\s*$/); if (m) ul.append(el('li', null, el('span', { class: 't' }, m[1]), m[2], ' ', safeUrl(m[3]) ? el('a', { href: m[3], target: '_blank', rel: 'noopener' }, 'source ↗') : '')); else ul.append(el('li', null, line)); });
+      if (!ul.children.length) ul.append(el('li', { class: 'sm' }, 'No sourced signals.')); return ul; },
+    'Emails': () => { const b = el('div'); const e2 = splitMail(r.email_2), e3 = splitMail(r.email_3);
+      const x = [mailBlock('EMAIL 1', r.email_1_subject, r.email_1, 'day 0'), mailBlock('LINKEDIN NOTE', '', r.linkedin_note, 'day 1'), mailBlock('EMAIL 2', e2[0], e2[1], 'day 3'), mailBlock('EMAIL 3', e3[0], e3[1], 'day 7')].filter(Boolean);
+      if (!x.length) b.append(el('p', { class: 'muted' }, 'No outreach: Cold accounts are kept for later.')); else b.append(...x);
+      b.append(el('p', { class: 'sm' }, 'Drafts only. "Open in email app" fills subject and body; the contact is a role, so a human adds the right person.')); return b; },
+    'Call brief': () => { const b = el('div');
+      if (r.discovery_questions) b.append(el('h4', { style: 'margin-bottom:6px' }, 'Discovery questions'), el('pre', { class: 'code', style: 'max-height:none;font-family:Inter;font-size:14px' }, String(r.discovery_questions)));
+      if (r.objections) b.append(el('h4', { style: 'margin:16px 0 6px' }, 'Objections and answers'), el('pre', { class: 'code', style: 'max-height:none;font-family:Inter;font-size:14px' }, String(r.objections).replace(/ -> /g, '\n  → ')));
+      if (r.pilot_idea) b.append(el('h4', { style: 'margin:16px 0 6px' }, 'Pilot idea'), el('p', { class: 'muted' }, String(r.pilot_idea)));
+      if (!b.children.length) b.append(el('p', { class: 'muted' }, 'No brief: Cold accounts are kept for later.')); return b; },
+  };
+  Object.keys(T).forEach((k, i) => { const btn = el('button', { class: i === 0 ? 'on' : '', onclick: () => { tabs.querySelectorAll('button').forEach(z => z.classList.remove('on')); btn.classList.add('on'); body.innerHTML = ''; body.append(T[k]()); } }, k); tabs.append(btn); });
+  body.append(T['Research']()); pane.append(tabs, body);
+  $('#drawer').classList.add('open'); document.body.style.overflow = 'hidden';
+}
+$('#drawer').addEventListener('click', e => { if (e.target.closest('[data-close]')) { $('#drawer').classList.remove('open'); document.body.style.overflow = ''; } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('#drawer').classList.remove('open'); document.body.style.overflow = ''; } });
+function copy(text) { (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).catch(() => { const t = el('textarea'); t.value = text; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }).finally(() => { const ts = $('#toast'); ts.classList.add('show'); setTimeout(() => ts.classList.remove('show'), 1300); }); }
+
+Promise.all([loadSheet('Sheet1'), loadSheet('Daily Actions').catch(() => [])]).then(([rows, actions]) => {
+  $('#liveTxt').textContent = 'Live from Google Sheets';
+  renderDashboard(rows, actions);
+}).catch(err => {
+  $('#liveBadge').classList.add('off'); $('#liveTxt').textContent = 'Live data unavailable right now';
+  $('#rows').innerHTML = ''; $('#rows').append(el('tr', null, el('td', { colspan: 5, class: 'sm' }, 'Could not reach the Google Sheet (' + err.message + '). Open it directly: ', el('a', { href: SHEET_URL, target: '_blank', rel: 'noopener', style: 'color:var(--cyan)' }, 'Lab0 Pipeline sheet'))));
+  $('#actions').textContent = 'Unavailable.';
+});
+})();
+</script>
+</body>
+</html>

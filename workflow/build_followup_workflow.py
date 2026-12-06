@@ -36,7 +36,7 @@ CONFIG = {
 
 JS_CONFIG = "const CONFIG = " + json.dumps(CONFIG, indent=2) + r""";
 const stale_before = Date.now() - CONFIG.STALE_DAYS * 86400000;
-return [{ json: { config: CONFIG, today: new Date().toISOString().slice(0, 10), stale_before } }];
+return [{ json: { config: CONFIG, today: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }), stale_before } }];
 """
 
 JS_PLAN = r"""

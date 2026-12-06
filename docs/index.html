@@ -97,6 +97,24 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;height:6
 .code{background:#080b13;border:1px solid var(--line);border-radius:12px;padding:14px;font:12.5px/1.6 "JetBrains Mono",monospace;color:#c9d3ea;white-space:pre-wrap;overflow:auto;max-height:300px}
 .code .k{color:var(--cyan)}.code .s{color:var(--lime)}.code .c{color:var(--dim)}
 .packet{position:absolute;height:2px;left:0;right:0;top:-12px;background:linear-gradient(90deg,transparent,var(--lime),transparent);background-size:30% 100%;background-repeat:no-repeat;animation:run 3.4s linear infinite;opacity:.8}
+/* big-picture diagram */
+.bp{margin:30px 0 40px;display:grid;gap:0}
+.lane{border:1px solid var(--line);border-radius:var(--r);background:var(--ink2);padding:16px 18px}
+.lane-h{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.lane-h b{font:600 16px "Space Grotesk",Inter,sans-serif}.lane-h span{font:500 12px "JetBrains Mono",ui-monospace,monospace;color:var(--lime)}
+.chain{display:flex;flex-wrap:wrap;align-items:stretch;row-gap:12px}
+.nd{flex:1 1 112px;min-width:108px;background:var(--card);border:1px solid var(--line2);border-top:3px solid var(--c);border-radius:12px;padding:9px 11px}
+.nd b{display:block;font-size:13.5px;line-height:1.25}.nd small{display:block;color:var(--mut);font-size:11.8px;line-height:1.35;margin-top:3px}
+.nd.ai{--c:var(--cyan)}.nd.code{--c:var(--lime)}.nd.tool{--c:var(--warm)}.nd.human{--c:var(--hot)}
+.nd.q{border-style:dashed;border-top-style:solid}
+.ar{flex:0 0 20px;align-self:center;height:2px;position:relative;background:repeating-linear-gradient(90deg,var(--mut) 0 4px,transparent 4px 8px);background-size:8px 2px;animation:dash .8s linear infinite}
+.ar:after{content:"";position:absolute;right:-2px;top:-4px;border:5px solid transparent;border-left-color:var(--mut)}
+@keyframes dash{to{background-position:8px 0}}
+.hop{font:500 12px "JetBrains Mono",ui-monospace,monospace;color:var(--mut);padding:8px 0 8px 22px;border-left:2px dashed var(--line2);margin-left:28px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;font-size:12.5px;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+@media(max-width:760px){.chain{flex-direction:column}.ar{flex:0 0 14px;width:2px;height:14px;background:repeating-linear-gradient(180deg,var(--mut) 0 4px,transparent 4px 8px)}.ar:after{right:-4px;top:auto;bottom:-6px;border-left-color:transparent;border-top-color:var(--mut)}}
+.rf{margin-top:6px;padding:6px 11px;font-size:12.5px;border-radius:9px}
 @keyframes run{from{background-position:-30% 0}to{background-position:130% 0}}
 /* guardrails */
 .caught{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:30px}
@@ -233,6 +251,42 @@ footer{border-top:1px solid var(--line);padding:40px 0 60px;color:var(--mut);fon
     <h2 class="h2">Three agents, one pipeline. Click any step.</h2>
     <p class="lead">Built in n8n (a visual automation tool) on my own server. The AI only proposes: plain code checks every claim, recomputes every score and blocks anything it can't verify.</p>
   </div>
+  <div class="bp reveal" aria-label="How the three agents connect">
+    <div class="lane">
+      <div class="lane-h"><b>1 · Research agent</b><span>Every weekday 8:41 am IST, or on a click</span></div>
+      <div class="chain">
+        <div class="nd code"><b>Pick 5 companies</b><small>from 25 targets, rotating daily</small></div><div class="ar"></div>
+        <div class="nd tool"><b>Search the web</b><small>Tavily, 3 searches each</small></div><div class="ar"></div>
+        <div class="nd ai"><b>Score the fit</b><small>AI reads only those results</small></div><div class="ar"></div>
+        <div class="nd code"><b>Check the evidence</b><small>unsourced claims deleted</small></div><div class="ar"></div>
+        <div class="nd code q"><b>Hot or Warm?</b><small>Cold: saved, no emails</small></div><div class="ar"></div>
+        <div class="nd ai"><b>Write emails + call brief</b><small>only Lab0's public facts</small></div><div class="ar"></div>
+        <div class="nd code"><b>Quality gate</b><small>numbers, links, platforms</small></div><div class="ar"></div>
+        <div class="nd tool"><b>Save</b><small>Google Sheet, plus HubSpot if it passed</small></div>
+      </div>
+    </div>
+    <div class="hop">writes one row per company to the Google Sheet ↓</div>
+    <div class="lane">
+      <div class="lane-h"><b>2 · Follow-up agent</b><span>Every weekday 9:30 am IST</span></div>
+      <div class="chain">
+        <div class="nd tool"><b>Read Sheet + CRM</b><small>latest row per company</small></div><div class="ar"></div>
+        <div class="nd code"><b>Plan today</b><small>day 1 LinkedIn, day 3 and 7 emails, day 10 call</small></div><div class="ar"></div>
+        <div class="nd code"><b>Flag problems</b><small>overdue steps, drafts to fix, deals idle 7+ days</small></div><div class="ar"></div>
+        <div class="nd tool"><b>Today's to-do list</b><small>Daily Actions tab</small></div>
+      </div>
+    </div>
+    <div class="hop">both tabs feed this page ↓</div>
+    <div class="lane">
+      <div class="lane-h"><b>3 · Live dashboard + you</b><span>Any time</span></div>
+      <div class="chain">
+        <div class="nd tool"><b>This page reads the Sheet</b><small>on every visit, refreshes each minute</small></div><div class="ar"></div>
+        <div class="nd code"><b>Charts, scores, drafts</b><small>click a company for everything</small></div><div class="ar"></div>
+        <div class="nd human"><b>You review and send</b><small>nothing goes out on its own</small></div>
+      </div>
+    </div>
+    <div class="legend"><span><i style="background:var(--cyan)"></i>AI proposes</span><span><i style="background:var(--lime)"></i>Code checks</span><span><i style="background:var(--warm)"></i>Tool or data</span><span><i style="background:var(--hot)"></i>Human</span></div>
+  </div>
+  <p class="lead" style="margin-bottom:6px">Step by step: pick an agent, then click any step to see what goes in and what comes out.</p>
   <div class="agents" id="agentTabs">
     <button class="on" data-a="0">1 · Research &amp; outreach agent</button>
     <button data-a="1">2 · Daily follow-up agent</button>
@@ -262,7 +316,7 @@ footer{border-top:1px solid var(--line);padding:40px 0 60px;color:var(--mut);fon
   <div class="dhead reveal">
     <div><span class="eyebrow">Live dashboard</span><h2 class="h2">Straight from the agent's Google Sheet.</h2>
     <p class="lead">This section reads the same Sheet the agent writes to, every time the page opens. Click a company to see its research, sources, emails and call brief.</p></div>
-    <div style="text-align:right"><div class="live" id="liveBadge"><span class="dot"></span><span id="liveTxt">Connecting to the Sheet…</span></div><div class="sm" id="lastRun"></div></div>
+    <div style="text-align:right"><div class="live" id="liveBadge"><span class="dot"></span><span id="liveTxt">Connecting to the Sheet…</span></div><div class="sm" id="lastRun"></div><div class="sm" id="nextRun"></div><button class="btn rf" id="refreshBtn" type="button">↻ Refresh data</button></div>
   </div>
   <div class="tiles" id="tiles"></div>
   <div class="charts">
@@ -308,10 +362,10 @@ footer{border-top:1px solid var(--line);padding:40px 0 60px;color:var(--mut);fon
   <div class="stack">
     <div class="card reveal"><h4>n8n</h4><p>Visual automation tool, self-hosted on my server. Runs all 3 workflows.</p></div>
     <div class="card reveal"><h4>Tavily</h4><p>Search engine built for AI agents. 3 searches per company.</p></div>
-    <div class="card reveal"><h4>Groq · gpt-oss-120b</h4><p>Fast AI model for research, scoring, emails and call briefs, in strict JSON.</p></div>
+    <div class="card reveal"><h4>Groq · gpt-oss models</h4><p>Fast AI models: the larger one researches and scores, the smaller one writes emails and call briefs, in strict JSON.</p></div>
     <div class="card reveal"><h4>Google Sheets</h4><p>The agent's database, and the source of this dashboard.</p></div>
     <div class="card reveal"><h4>HubSpot CRM</h4><p>One company and one deal per account that passes the quality check.</p></div>
-    <div class="card reveal"><h4>Plain code checks</h4><p>JavaScript rules for sources, scores, numbers, platforms and roles. 31 offline tests.</p></div>
+    <div class="card reveal"><h4>Plain code checks</h4><p>JavaScript rules for sources, scores, numbers, platforms and roles. 35 offline tests.</p></div>
   </div>
   <table class="lim"><tr><th>Service</th><th>Free limit</th><th>What it means here</th></tr>
     <tr><td>Groq</td><td>30 requests/min, 200K tokens/day</td><td>About 20 accounts a day (a 65-second pause between accounts keeps it inside the per-minute limit)</td></tr>
@@ -358,7 +412,7 @@ document.querySelectorAll('.reveal').forEach(n => io.observe(n));
 /* ---------- workflow explorer ---------- */
 const AGENTS = [
   [
-    { t: 'Target list', w: 'code', d: '25 accounts: 20 implementation partners and 5 software vendors, best fits first. Or type one company into a form.', in: 'Company, website, platform hint', out: '5 to 10 accounts per run', ex: '{ "company": "Conneqtion Group",\n  "website": "conneqtiongroup.com",\n  "platform_hint": "Oracle" }' },
+    { t: 'Target list', w: 'code', d: '25 accounts: 20 implementation partners and 5 software vendors. A schedule runs the next 5 every weekday at 8:41 am, or anyone can run it by hand or type one company into a form.', in: 'Company, website, platform hint', out: '5 to 10 accounts per run', ex: '{ "company": "Conneqtion Group",\n  "website": "conneqtiongroup.com",\n  "platform_hint": "Oracle" }' },
     { t: 'Web research', w: 'tool', d: 'Tavily runs 3 searches per company: profile and size, hiring signals, news and deadlines. Duplicate links are removed.', in: 'Company name + website', out: 'Numbered snippets, each with its URL', ex: '[1] Hiring: Oracle SCM Solution Architect\n    https://in.jooble.org/jdp/...\n[2] Winner, 2026 Oracle Partner Award\n    https://conneqtiongroup.com/news/...' },
     { t: 'Score the fit', w: 'ai', d: 'The AI reads only those snippets, picks the segment (SI or Vendor), fills the 6-part rubric and lists buyer roles, with a source link for every claim.', in: 'Research snippets + rubric', out: 'Strict JSON: signals, scores, angle', ex: '"scores": { "platform_fit": 25,\n  "size_fit": 8, "deadline_exposure": 0,\n  "delivery_pressure": 20,\n  "ai_openness": 5, "region": 3 }' },
     { t: 'Guardrails', w: 'code', d: 'Code deletes signals whose link never came from the search, caps scores that lack evidence, keeps buyer roles only and recomputes the total. Hot 70+, Warm 50 to 69, Cold below 50.', in: 'AI proposal', out: 'Verified account + tier', ex: '<span class="c">// the AI proposes, code decides</span>\n<span class="k">if</span> (!allowed.has(signal.source_url))\n  <span class="s">drop(signal)</span>\n<span class="k">if</span> (score.delivery_pressure > 10 && !hasHiring)\n  <span class="s">cap(10)</span>' },
@@ -391,7 +445,7 @@ function renderFlow() {
   flow.querySelectorAll('.step').forEach(n => n.remove());
   AGENTS[agentIdx].forEach((s, i) => {
     flow.append(el('div', { class: 'step' + (i === stepIdx ? ' on' : ''), onclick: () => { stepIdx = i; renderFlow(); } },
-      el('div', { class: 'n mono' }, String(i + 1).padStart(2, '0')), el('h4', null, s.t), el('p', null, s.d.split('. ')[0] + '.'), el('span', { class: 'who ' + s.w }, WHO[s.w])));
+      el('div', { class: 'n mono' }, String(i + 1).padStart(2, '0')), el('h4', null, s.t), el('p', null, s.d.split('. ')[0].replace(/\.$/, '') + '.'), el('span', { class: 'who ' + s.w }, WHO[s.w])));
   });
   const s = AGENTS[agentIdx][stepIdx];
   detail.innerHTML = '';
@@ -410,6 +464,19 @@ document.querySelectorAll('#agentTabs button').forEach(b => b.addEventListener('
 renderFlow();
 
 /* ---------- live data (Google Sheets gviz, JSONP so no CORS issues) ---------- */
+function fixDate(v) {
+  // Google returns date cells as "Date(2026,11,7)" with months counted from 0.
+  if (typeof v !== 'string' || !/^Date\(/.test(v)) return v;
+  const [y, m, d, h, mi, sec] = v.match(/\d+/g).map(Number);
+  const p = n => String(n).padStart(2, '0');
+  return h == null ? `${y}-${p(m + 1)}-${p(d)}` : new Date(y, m, d, h, mi || 0, sec || 0).toISOString();
+}
+function niceDate(s) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s)); return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : s; }
+function nextRunText() {
+  const n = new Date(), ist = new Date(n.getTime() + (330 + n.getTimezoneOffset()) * 60000);
+  for (let i = 0; i < 8; i++) { const d = new Date(ist); d.setDate(ist.getDate() + i); d.setHours(8, 41, 0, 0); const wd = d.getDay(); if (wd > 0 && wd < 6 && d > ist) return 'Next agent run: ' + d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) + ', 8:41 am IST'; }
+  return '';
+}
 function loadSheet(name) {
   if (window.__LAB0_TEST && window.__LAB0_TEST[name]) return Promise.resolve(window.__LAB0_TEST[name]);
   return new Promise((resolve, reject) => {
@@ -422,7 +489,7 @@ function loadSheet(name) {
       try {
         if (resp.status === 'error') throw new Error((resp.errors || [{}])[0].detailed_message || 'sheet error');
         const cols = resp.table.cols.map((c, i) => (c.label || '').trim() || ('col' + i));
-        const rows = resp.table.rows.map(r => { const o = {}; cols.forEach((c, i) => { const cell = r.c[i]; o[c] = cell ? (cell.v != null ? cell.v : '') : ''; }); return o; });
+        const rows = resp.table.rows.map(r => { const o = {}; cols.forEach((c, i) => { const cell = r.c[i]; o[c] = cell ? fixDate(cell.v != null ? cell.v : '') : ''; }); return o; });
         resolve(rows);
       } catch (e) { reject(e); }
     };
@@ -480,9 +547,9 @@ function renderDashboard(rows, actions) {
   // actions
   const aDate = actions.map(x => String(x.date || '')).filter(Boolean).sort().pop() || '';
   const todays = actions.filter(x => String(x.date) === aDate && x.company && x.company !== '-');
-  $('#actDate').textContent = aDate ? 'from the Daily Follow-up Agent, ' + aDate : '';
+  $('#actDate').textContent = aDate ? 'from the Daily Follow-up Agent, ' + niceDate(aDate) : '';
   const act = $('#actions'); act.innerHTML = '';
-  if (!todays.length) act.textContent = aDate ? 'Nothing due on ' + aDate + '.' : 'The follow-up agent has not written a list yet.';
+  if (!todays.length) act.textContent = aDate ? 'Nothing due on ' + niceDate(aDate) + '.' : 'The follow-up agent has not written a list yet.';
   else {
     const t = el('table', { class: 'tbl' }, el('tr', null, el('th', null, 'Channel'), el('th', null, 'Company'), el('th', null, 'What to do'), el('th', null, '')));
     todays.forEach(x => t.append(el('tr', null, el('td', null, el('span', { class: 'tag' }, x.channel)), el('td', null, el('b', { style: 'color:var(--txt)' }, x.company), el('div', { class: 'sm' }, [x.tier, x.score].filter(Boolean).join(' '))), el('td', { style: 'color:#cfd6e6' }, x.action, el('div', { class: 'sm' }, String(x.why || '').slice(0, 160))),
@@ -560,14 +627,23 @@ $('#drawer').addEventListener('click', e => { if (e.target.closest('[data-close]
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('#drawer').classList.remove('open'); document.body.style.overflow = ''; } });
 function copy(text) { (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).catch(() => { const t = el('textarea'); t.value = text; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }).finally(() => { const ts = $('#toast'); ts.classList.add('show'); setTimeout(() => ts.classList.remove('show'), 1300); }); }
 
-Promise.all([loadSheet('Sheet1'), loadSheet('Daily Actions').catch(() => [])]).then(([rows, actions]) => {
-  $('#liveTxt').textContent = 'Live from Google Sheets';
+let loading = false;
+function loadAll(manual) {
+  if (loading) return; loading = true; if (manual) $('#refreshBtn').textContent = 'Refreshing…';
+  return Promise.all([loadSheet('Sheet1'), loadSheet('Daily Actions').catch(() => [])]).then(([rows, actions]) => {
+  $('#liveBadge').classList.remove('off');
+  $('#liveTxt').textContent = 'Live from Google Sheets · checked ' + new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  $('#nextRun').textContent = nextRunText();
   renderDashboard(rows, actions);
 }).catch(err => {
   $('#liveBadge').classList.add('off'); $('#liveTxt').textContent = 'Live data unavailable right now';
   $('#rows').innerHTML = ''; $('#rows').append(el('tr', null, el('td', { colspan: 5, class: 'sm' }, 'Could not reach the Google Sheet (' + err.message + '). Open it directly: ', el('a', { href: SHEET_URL, target: '_blank', rel: 'noopener', style: 'color:var(--cyan)' }, 'Lab0 Pipeline sheet'))));
   $('#actions').textContent = 'Unavailable.';
-});
+}).finally(() => { loading = false; $('#refreshBtn').textContent = '↻ Refresh data'; });
+}
+$('#refreshBtn').addEventListener('click', () => loadAll(true));
+loadAll();
+setInterval(() => { if (!document.hidden && !$('#drawer').classList.contains('open')) loadAll(); }, 60000);
 })();
 </script>
 </body>

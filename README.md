@@ -13,9 +13,8 @@ A human approves before anything is sent. Built by Utkarsh Kapoor. Not affiliate
 ## The workflow at a glance
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph A1["1 · Research agent (weekdays 8:41 am IST, or on a click)"]
-    direction LR
     T["Pick 5 companies<br/>from 25 targets"] --> S["Search the web<br/>Tavily, 3 searches"]
     S --> AI1["AI scores the fit<br/>Groq"]
     AI1 --> G["Code checks evidence<br/>deletes unsourced claims"]
@@ -27,11 +26,9 @@ flowchart LR
     Q -- "passed" --> HS["HubSpot<br/>one deal per company"]
   end
   subgraph A2["2 · Follow-up agent (weekdays 9:30 am IST)"]
-    direction LR
     R["Read Sheet + HubSpot"] --> P["Plan today<br/>day 1, 3, 7, 10 touches"] --> DA["Daily Actions tab"]
   end
   subgraph A3["3 · Live dashboard (any time)"]
-    direction LR
     W["lab.autothynk.com<br/>reads the Sheet"] --> H["Human reviews and sends"]
   end
   SAVE --> R

@@ -79,12 +79,26 @@ _sis = [{"company": a["company"].split(" (")[0], "website": a["website"], "platf
 _all = _sis[:5] + VENDORS + _sis[5:]
 JS_ACCOUNT_LIST = ("// 25 target accounts, best fits first: 20 implementation partners (SIs, see data/target_accounts.xlsx)\n"
     "// and 5 software vendors with their own implementation teams (positions 6 to 10).\n"
-    "// A manual click runs the best 5. The weekday morning schedule rotates through all 25, 5 a day,\n"
-    "// so the Sheet and the dashboard refresh on their own. Groq's free plan handles about 20 accounts a day.\n"
-    "const RUN_LIMIT = 5;\nlet START = 0;\n"
-    "try { if ($('Every weekday 8:41 IST').isExecuted) START = (Math.floor(Date.now() / 864e5) % 5) * RUN_LIMIT; } catch (e) {}\n"
-    "const accounts = [\n" + ",\n".join("  " + json.dumps(a) for a in _all) +
+    "// START and RUN_LIMIT pick which ones run per click. Groq's free plan handles about 20 accounts a day.\n"
+    "const START = 0;\nconst RUN_LIMIT = 5;\nconst accounts = [\n" + ",\n".join("  " + json.dumps(a) for a in _all) +
     "\n];\nreturn accounts.slice(START, START + RUN_LIMIT).map(a => ({ json: a }));")
+
+JS_TRY = r"""
+// The Try it box on the page sends ?company=...&website=...  This step cleans that input and
+// allows 15 tries a day, so a public button can't use up the free AI and search limits.
+const q = $json.query || {};
+const company = String(q.company || '').replace(/[<>"]/g, '').trim().slice(0, 80);
+const website = String(q.website || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').slice(0, 100);
+const LIMIT = 15;
+const store = $getWorkflowStaticData('global');
+const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+if (store.tryDay !== today) { store.tryDay = today; store.tryCount = 0; }
+let ok = true, reason = '';
+if (company.length < 2 || !/[a-z]/i.test(company)) { ok = false; reason = 'Type a company name.'; }
+else if (store.tryCount >= LIMIT) { ok = false; reason = 'Today\'s demo limit is used up. Please try again tomorrow.'; }
+if (ok) store.tryCount += 1;
+return [{ json: { ok, reason, company, website, platform_hint: '', remaining: LIMIT - store.tryCount } }];
+"""
 
 JS_NORMALIZE = "const CONFIG = " + json.dumps(CONFIG, indent=2) + r""";
 
@@ -397,8 +411,16 @@ def if_bool(name, pos, expr):
 CFG = "$('Normalize + config').first().json.config"
 nodes = [
     node("Run on account list", "n8n-nodes-base.manualTrigger", V["manual"], [-1200, 0], {}),
-    node("Every weekday 8:41 IST", "n8n-nodes-base.scheduleTrigger", 1.2, [-1200, -220],
-         {"rule": {"interval": [{"field": "cronExpression", "expression": "41 8 * * 1-5"}]}}),
+    node("Try it (from the page)", "n8n-nodes-base.webhook", 2, [-1640, 440],
+         {"httpMethod": "GET", "path": "lab0-try", "responseMode": "responseNode", "options": {}},
+         webhookId="lab0-try", notes="Called by the Try it box on lab.autothynk.com", notesInFlow=True),
+    code("Check visitor input", [-1420, 440], JS_TRY, "Cleans the input, 15 tries a day"),
+    node("Reply to the page", "n8n-nodes-base.respondToWebhook", 1.1, [-1200, 440], {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: $json.ok, reason: $json.reason, company: $json.company, remaining: $json.remaining }) }}",
+        "options": {"responseHeaders": {"entries": [{"name": "Access-Control-Allow-Origin", "value": "*"},
+                                                    {"name": "Cache-Control", "value": "no-store"}]}}}),
+    if_bool("Accepted?", [-980, 440], "={{ $json.ok }}"),
     node("Form: research one company", "n8n-nodes-base.formTrigger", V["form"], [-1200, 220], {
         "formTitle": "Lab0 account research",
         "formDescription": "Type a company. The agent researches it, scores it against Lab0's ICP and drafts outreach for review.",
@@ -460,7 +482,10 @@ nodes = [
 C = lambda *targets: [[{"node": t, "type": "main", "index": 0} for t in targets]]
 connections = {
     "Run on account list": {"main": C("Account list")},
-    "Every weekday 8:41 IST": {"main": C("Account list")},
+    "Try it (from the page)": {"main": C("Check visitor input")},
+    "Check visitor input": {"main": C("Reply to the page")},
+    "Reply to the page": {"main": C("Accepted?")},
+    "Accepted?": {"main": [[{"node": "Normalize + config", "type": "main", "index": 0}], []]},
     "Form: research one company": {"main": C("Normalize + config")},
     "Account list": {"main": C("Normalize + config")},
     "Normalize + config": {"main": C("Loop accounts")},

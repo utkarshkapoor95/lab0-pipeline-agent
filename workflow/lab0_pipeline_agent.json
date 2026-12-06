@@ -14,22 +14,98 @@
     },
     {
       "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "cronExpression",
-              "expression": "41 8 * * 1-5"
-            }
-          ]
+        "httpMethod": "GET",
+        "path": "lab0-try",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "8df1d660-f527-5eb3-b132-01e553b1e45a",
+      "name": "Try it (from the page)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1640,
+        440
+      ],
+      "webhookId": "lab0-try",
+      "notes": "Called by the Try it box on lab.autothynk.com",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// The Try it box on the page sends ?company=...&website=...  This step cleans that input and\n// allows 15 tries a day, so a public button can't use up the free AI and search limits.\nconst q = $json.query || {};\nconst company = String(q.company || '').replace(/[<>\"]/g, '').trim().slice(0, 80);\nconst website = String(q.website || '').trim().toLowerCase().replace(/^https?:\\/\\//, '').replace(/\\/.*$/, '').slice(0, 100);\nconst LIMIT = 15;\nconst store = $getWorkflowStaticData('global');\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });\nif (store.tryDay !== today) { store.tryDay = today; store.tryCount = 0; }\nlet ok = true, reason = '';\nif (company.length < 2 || !/[a-z]/i.test(company)) { ok = false; reason = 'Type a company name.'; }\nelse if (store.tryCount >= LIMIT) { ok = false; reason = 'Today\\'s demo limit is used up. Please try again tomorrow.'; }\nif (ok) store.tryCount += 1;\nreturn [{ json: { ok, reason, company, website, platform_hint: '', remaining: LIMIT - store.tryCount } }];"
+      },
+      "id": "af410bc2-9bc4-5e44-b8e0-751ce8f859dd",
+      "name": "Check visitor input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1420,
+        440
+      ],
+      "notes": "Cleans the input, 15 tries a day",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: $json.ok, reason: $json.reason, company: $json.company, remaining: $json.remaining }) }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
         }
       },
-      "id": "46319037-06c8-5e8e-a74f-24fd38423d59",
-      "name": "Every weekday 8:41 IST",
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
+      "id": "bcfbc1aa-2156-5eae-81f5-60f420b28755",
+      "name": "Reply to the page",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
       "position": [
         -1200,
-        -220
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "87922698-cbc0-5848-9bc3-67472f7e80d1",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "79b6485e-b14e-52e0-ae5d-2b875e0bef68",
+      "name": "Accepted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -980,
+        440
       ]
     },
     {
@@ -93,7 +169,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// 25 target accounts, best fits first: 20 implementation partners (SIs, see data/target_accounts.xlsx)\n// and 5 software vendors with their own implementation teams (positions 6 to 10).\n// A manual click runs the best 5. The weekday morning schedule rotates through all 25, 5 a day,\n// so the Sheet and the dashboard refresh on their own. Groq's free plan handles about 20 accounts a day.\nconst RUN_LIMIT = 5;\nlet START = 0;\ntry { if ($('Every weekday 8:41 IST').isExecuted) START = (Math.floor(Date.now() / 864e5) % 5) * RUN_LIMIT; } catch (e) {}\nconst accounts = [\n  {\"company\": \"Conneqtion Group\", \"website\": \"conneqtiongroup.com\", \"platform_hint\": \"Oracle\"},\n  {\"company\": \"CloudFronts\", \"website\": \"cloudfronts.com\", \"platform_hint\": \"Dynamics 365\"},\n  {\"company\": \"SAVIC Technologies\", \"website\": \"savictech.com\", \"platform_hint\": \"SAP\"},\n  {\"company\": \"Applexus Technologies\", \"website\": \"applexus.com\", \"platform_hint\": \"SAP\"},\n  {\"company\": \"Alphavima Technologies\", \"website\": \"alphavima.com\", \"platform_hint\": \"Dynamics 365\"},\n  {\"company\": \"Darwinbox\", \"website\": \"darwinbox.com\", \"platform_hint\": \"Software vendor (HCM SaaS)\"},\n  {\"company\": \"LeadSquared\", \"website\": \"leadsquared.com\", \"platform_hint\": \"Software vendor (CRM / LOS SaaS)\"},\n  {\"company\": \"iCIMS\", \"website\": \"icims.com\", \"platform_hint\": \"Software vendor (hiring SaaS)\"},\n  {\"company\": \"Replicon\", \"website\": \"replicon.com\", \"platform_hint\": \"Software vendor (time tracking SaaS)\"},\n  {\"company\": \"Sitetracker\", \"website\": \"sitetracker.com\", \"platform_hint\": \"Software vendor (project management SaaS)\"},\n  {\"company\": \"Aspire Systems\", \"website\": \"aspiresys.com\", \"platform_hint\": \"Oracle\"},\n  {\"company\": \"PrecisionTech\", \"website\": \"precisiontech.in\", \"platform_hint\": \"SAP\"},\n  {\"company\": \"LMTEQ\", \"website\": \"lmteq.com\", \"platform_hint\": \"ServiceNow\"},\n  {\"company\": \"Systime\", \"website\": \"systime.net\", \"platform_hint\": \"Oracle\"},\n  {\"company\": \"Online24x7 India\", \"website\": \"\", \"platform_hint\": \"Dynamics 365\"},\n  {\"company\": \"InfoBeans\", \"website\": \"infobeans.com\", \"platform_hint\": \"ServiceNow\"},\n  {\"company\": \"OracleEase Consulting\", \"website\": \"\", \"platform_hint\": \"Oracle\"},\n  {\"company\": \"AppsGuru Consulting\", \"website\": \"\", \"platform_hint\": \"Oracle\"},\n  {\"company\": \"Ogma\", \"website\": \"ogma.in\", \"platform_hint\": \"Oracle\"},\n  {\"company\": \"Univon DMCC\", \"website\": \"\", \"platform_hint\": \"Oracle\"},\n  {\"company\": \"Lydian Global Business Services\", \"website\": \"\", \"platform_hint\": \"SAP\"},\n  {\"company\": \"RJT Solution Beacon\", \"website\": \"\", \"platform_hint\": \"Oracle\"},\n  {\"company\": \"ROSTAN Technologies\", \"website\": \"\", \"platform_hint\": \"SAP\"},\n  {\"company\": \"Woxro\", \"website\": \"woxro.com\", \"platform_hint\": \"Dynamics 365\"},\n  {\"company\": \"Mergen Corporates\", \"website\": \"\", \"platform_hint\": \"ServiceNow\"}\n];\nreturn accounts.slice(START, START + RUN_LIMIT).map(a => ({ json: a }));"
+        "jsCode": "// 25 target accounts, best fits first: 20 implementation partners (SIs, see data/target_accounts.xlsx)\n// and 5 software vendors with their own implementation teams (positions 6 to 10).\n// START and RUN_LIMIT pick which ones run per click. Groq's free plan handles about 20 accounts a day.\nconst START = 0;\nconst RUN_LIMIT = 5;\nconst accounts = [\n  {\"company\": \"Conneqtion Group\", \"website\": \"conneqtiongroup.com\", \"platform_hint\": \"Oracle\"},\n  {\"company\": \"CloudFronts\", \"website\": \"cloudfronts.com\", \"platform_hint\": \"Dynamics 365\"},\n  {\"company\": \"SAVIC Technologies\", \"website\": \"savictech.com\", \"platform_hint\": \"SAP\"},\n  {\"company\": \"Applexus Technologies\", \"website\": \"applexus.com\", \"platform_hint\": \"SAP\"},\n  {\"company\": \"Alphavima Technologies\", \"website\": \"alphavima.com\", \"platform_hint\": \"Dynamics 365\"},\n  {\"company\": \"Darwinbox\", \"website\": \"darwinbox.com\", \"platform_hint\": \"Software vendor (HCM SaaS)\"},\n  {\"company\": \"LeadSquared\", \"website\": \"leadsquared.com\", \"platform_hint\": \"Software vendor (CRM / LOS SaaS)\"},\n  {\"company\": \"iCIMS\", \"website\": \"icims.com\", \"platform_hint\": \"Software vendor (hiring SaaS)\"},\n  {\"company\": \"Replicon\", \"website\": \"replicon.com\", \"platform_hint\": \"Software vendor (time tracking SaaS)\"},\n  {\"company\": \"Sitetracker\", \"website\": \"sitetracker.com\", \"platform_hint\": \"Software vendor (project management SaaS)\"},\n  {\"company\": \"Aspire Systems\", \"website\": \"aspiresys.com\", \"platform_hint\": \"Oracle\"},\n  {\"company\": \"PrecisionTech\", \"website\": \"precisiontech.in\", \"platform_hint\": \"SAP\"},\n  {\"company\": \"LMTEQ\", \"website\": \"lmteq.com\", \"platform_hint\": \"ServiceNow\"},\n  {\"company\": \"Systime\", \"website\": \"systime.net\", \"platform_hint\": \"Oracle\"},\n  {\"company\": \"Online24x7 India\", \"website\": \"\", \"platform_hint\": \"Dynamics 365\"},\n  {\"company\": \"InfoBeans\", \"website\": \"infobeans.com\", \"platform_hint\": \"ServiceNow\"},\n  {\"company\": \"OracleEase Consulting\", \"website\": \"\", \"platform_hint\": \"Oracle\"},\n  {\"company\": \"AppsGuru Consulting\", \"website\": \"\", \"platform_hint\": \"Oracle\"},\n  {\"company\": \"Ogma\", \"website\": \"ogma.in\", \"platform_hint\": \"Oracle\"},\n  {\"company\": \"Univon DMCC\", \"website\": \"\", \"platform_hint\": \"Oracle\"},\n  {\"company\": \"Lydian Global Business Services\", \"website\": \"\", \"platform_hint\": \"SAP\"},\n  {\"company\": \"RJT Solution Beacon\", \"website\": \"\", \"platform_hint\": \"Oracle\"},\n  {\"company\": \"ROSTAN Technologies\", \"website\": \"\", \"platform_hint\": \"SAP\"},\n  {\"company\": \"Woxro\", \"website\": \"woxro.com\", \"platform_hint\": \"Dynamics 365\"},\n  {\"company\": \"Mergen Corporates\", \"website\": \"\", \"platform_hint\": \"ServiceNow\"}\n];\nreturn accounts.slice(START, START + RUN_LIMIT).map(a => ({ json: a }));"
       },
       "id": "0bff53c8-fb01-5ea2-b228-3639ad9be6e1",
       "name": "Account list",
@@ -862,15 +938,49 @@
         ]
       ]
     },
-    "Every weekday 8:41 IST": {
+    "Try it (from the page)": {
       "main": [
         [
           {
-            "node": "Account list",
+            "node": "Check visitor input",
             "type": "main",
             "index": 0
           }
         ]
+      ]
+    },
+    "Check visitor input": {
+      "main": [
+        [
+          {
+            "node": "Reply to the page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply to the page": {
+      "main": [
+        [
+          {
+            "node": "Accepted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accepted?": {
+      "main": [
+        [
+          {
+            "node": "Normalize + config",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
       ]
     },
     "Form: research one company": {

@@ -164,7 +164,8 @@ nodes = [
     node("Telegram: today's list", "n8n-nodes-base.telegram", 1.2, [2200, 0], {
         "chatId": "={{ $('Config').first().json.config.TELEGRAM_CHAT_ID }}",
         "text": "={{ $('Build daily to-do list').first().json.digest }}", "additionalFields": {"appendAttribution": False}},
-        credentials=TELEGRAM_CRED, onError="continueRegularOutput"),
+        credentials=TELEGRAM_CRED, onError="continueRegularOutput", disabled=True,
+        notes="Switched off. To use: connect a Telegram bot, set USE_TELEGRAM true in Config, then re-enable.", notesInFlow=True),
 ]
 
 def link(*names):

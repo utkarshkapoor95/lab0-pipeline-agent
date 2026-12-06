@@ -79,8 +79,11 @@ _sis = [{"company": a["company"].split(" (")[0], "website": a["website"], "platf
 _all = _sis[:5] + VENDORS + _sis[5:]
 JS_ACCOUNT_LIST = ("// 25 target accounts, best fits first: 20 implementation partners (SIs, see data/target_accounts.xlsx)\n"
     "// and 5 software vendors with their own implementation teams (positions 6 to 10).\n"
-    "// START and RUN_LIMIT pick which ones run per click. Groq's free plan handles about 20 accounts a day.\n"
-    "const START = 0;\nconst RUN_LIMIT = 5;\nconst accounts = [\n" + ",\n".join("  " + json.dumps(a) for a in _all) +
+    "// A manual click runs the best 5. The weekday morning schedule rotates through all 25, 5 a day,\n"
+    "// so the Sheet and the dashboard refresh on their own. Groq's free plan handles about 20 accounts a day.\n"
+    "const RUN_LIMIT = 5;\nlet START = 0;\n"
+    "try { if ($('Every weekday 8:41 IST').isExecuted) START = (Math.floor(Date.now() / 864e5) % 5) * RUN_LIMIT; } catch (e) {}\n"
+    "const accounts = [\n" + ",\n".join("  " + json.dumps(a) for a in _all) +
     "\n];\nreturn accounts.slice(START, START + RUN_LIMIT).map(a => ({ json: a }));")
 
 JS_NORMALIZE = "const CONFIG = " + json.dumps(CONFIG, indent=2) + r""";
@@ -394,6 +397,8 @@ def if_bool(name, pos, expr):
 CFG = "$('Normalize + config').first().json.config"
 nodes = [
     node("Run on account list", "n8n-nodes-base.manualTrigger", V["manual"], [-1200, 0], {}),
+    node("Every weekday 8:41 IST", "n8n-nodes-base.scheduleTrigger", 1.2, [-1200, -220],
+         {"rule": {"interval": [{"field": "cronExpression", "expression": "41 8 * * 1-5"}]}}),
     node("Form: research one company", "n8n-nodes-base.formTrigger", V["form"], [-1200, 220], {
         "formTitle": "Lab0 account research",
         "formDescription": "Type a company. The agent researches it, scores it against Lab0's ICP and drafts outreach for review.",
@@ -455,6 +460,7 @@ nodes = [
 C = lambda *targets: [[{"node": t, "type": "main", "index": 0} for t in targets]]
 connections = {
     "Run on account list": {"main": C("Account list")},
+    "Every weekday 8:41 IST": {"main": C("Account list")},
     "Form: research one company": {"main": C("Normalize + config")},
     "Account list": {"main": C("Normalize + config")},
     "Normalize + config": {"main": C("Loop accounts")},
@@ -488,7 +494,7 @@ workflow = {
     "name": "Lab0 Pipeline Agent: research, score, outreach, CRM",
     "nodes": nodes,
     "connections": connections,
-    "settings": {"executionOrder": "v1"},
+    "settings": {"executionOrder": "v1", "timezone": "Asia/Kolkata"},
     "pinData": {},
     "meta": {"templateCredsSetupCompleted": False},
     "tags": [],

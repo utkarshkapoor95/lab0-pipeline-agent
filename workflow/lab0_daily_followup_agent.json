@@ -276,7 +276,10 @@
           "name": "Telegram Bot"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueRegularOutput",
+      "disabled": true,
+      "notes": "Switched off. To use: connect a Telegram bot, set USE_TELEGRAM true in Config, then re-enable.",
+      "notesInFlow": true
     }
   ],
   "connections": {

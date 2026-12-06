@@ -97,6 +97,30 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;height:6
 .code{background:#080b13;border:1px solid var(--line);border-radius:12px;padding:14px;font:12.5px/1.6 "JetBrains Mono",monospace;color:#c9d3ea;white-space:pre-wrap;overflow:auto;max-height:300px}
 .code .k{color:var(--cyan)}.code .s{color:var(--lime)}.code .c{color:var(--dim)}
 .packet{position:absolute;height:2px;left:0;right:0;top:-12px;background:linear-gradient(90deg,transparent,var(--lime),transparent);background-size:30% 100%;background-repeat:no-repeat;animation:run 3.4s linear infinite;opacity:.8}
+/* try it */
+.try{padding:56px 0 30px}
+.tryBox{margin-top:22px;border:1px solid var(--line2);border-radius:var(--r);background:linear-gradient(180deg,rgba(198,255,77,.06),var(--ink2));padding:22px}
+#tryForm{display:flex;gap:10px;flex-wrap:wrap}
+#tryForm input{flex:1 1 220px;background:var(--card);border:1px solid var(--line2);border-radius:12px;color:var(--txt);font:inherit;padding:12px 14px;outline:none}
+#tryForm input:focus{border-color:var(--lime)}
+#tryForm #tryWebsite{flex:0 1 220px}
+.tryChips{margin-top:12px;font-size:13.5px;color:var(--mut);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tryChips button{background:var(--card);border:1px solid var(--line2);color:var(--txt);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
+.tryChips button:hover{border-color:var(--lime)}
+#tryRun{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+.tryHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.tryHead b{font:600 17px "Space Grotesk",Inter,sans-serif}
+.tryHead span{color:var(--mut);font-size:13px}
+.trySteps{list-style:none;display:grid;gap:8px}
+.trySteps li{display:flex;gap:10px;align-items:center;color:var(--dim);font-size:14.5px}
+.trySteps li i{width:20px;height:20px;border-radius:50%;border:2px solid var(--line2);flex:0 0 20px;display:grid;place-items:center;font-style:normal;font-size:11px}
+.trySteps li.run{color:var(--txt)}.trySteps li.run i{border-color:var(--lime);border-top-color:transparent;animation:spin .8s linear infinite}
+.trySteps li.done{color:var(--mut)}.trySteps li.done i{background:var(--lime);border-color:var(--lime);color:#0a0f02}
+.trySteps li small{color:var(--dim);font-size:12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tryCard{margin-top:16px;border:1px solid var(--lime);border-radius:14px;background:var(--card);padding:16px 18px}
+.tryCard h4{font-size:19px;margin-bottom:4px}.tryCard p{color:#cfd6e6;margin:8px 0 12px}
+.tryErr{margin-top:14px;color:var(--warn)}
 /* big-picture diagram */
 .bp{margin:30px 0 40px;display:grid;gap:0}
 .lane{border:1px solid var(--line);border-radius:var(--r);background:var(--ink2);padding:16px 18px}
@@ -209,8 +233,8 @@ footer{border-top:1px solid var(--line);padding:40px 0 60px;color:var(--mut);fon
 <body>
 <nav><div class="wrap">
   <a class="brand" href="#top"><i></i>Lab0 Pipeline Agent</a>
-  <div class="links"><a href="#problem">Why</a><a href="#workflow">Workflow</a><a href="#guardrails">Quality checks</a><a href="#dashboard">Live dashboard</a><a href="#plan">30-day plan</a><a href="#links">Files</a></div>
-  <a class="btn sm primary" href="#dashboard">Open live data</a>
+  <div class="links"><a href="#try">Try it</a><a href="#problem">Why</a><a href="#workflow">Workflow</a><a href="#guardrails">Quality checks</a><a href="#dashboard">Live dashboard</a><a href="#plan">30-day plan</a><a href="#links">Files</a></div>
+  <a class="btn sm primary" href="#try">Try it live</a>
 </div></nav>
 
 <header class="hero" id="top"><div class="grid-bg"></div><div class="wrap">
@@ -218,7 +242,8 @@ footer{border-top:1px solid var(--line);padding:40px 0 60px;color:var(--mut);fon
   <h1>An AI GTM agent that <em>finds, researches and pitches</em> Lab0's next customers.</h1>
   <p class="lead">Every morning it looks for implementation partners and software vendors that feel Lab0's pain, scores them with evidence, drafts the outreach and the call brief, logs it in the CRM and tells a human who to contact today. Nothing is sent without a person checking it.</p>
   <div class="cta">
-    <a class="btn primary" href="#dashboard">See the live dashboard</a>
+    <a class="btn primary" href="#try">Try it on any company</a>
+    <a class="btn" href="#dashboard">See the live dashboard</a>
     <a class="btn" href="#workflow">How it works</a>
     <a class="btn" id="sheetBtn" href="#" target="_blank" rel="noopener">Open the Google Sheet</a>
     <a class="btn" href="https://github.com/utkarshkapoor95/lab0-pipeline-agent" target="_blank" rel="noopener">GitHub</a>
@@ -227,11 +252,33 @@ footer{border-top:1px solid var(--line);padding:40px 0 60px;color:var(--mut);fon
     <div class="stat"><b data-k="accounts">-</b><span>accounts researched live</span></div>
     <div class="stat"><b data-k="hotwarm">-</b><span>Hot or Warm fits</span></div>
     <div class="stat"><b data-k="ready">-</b><span>passed the quality check</span></div>
-    <div class="stat"><b>3</b><span>n8n workflows running</span></div>
+    <div class="stat"><b>3</b><span>n8n workflows built</span></div>
     <div class="stat"><b>₹0</b><span>monthly cost (free tiers)</span></div>
   </div>
   <p class="note">Independent proof of work by Utkarsh Kapoor. Not affiliated with or endorsed by Lab0. Lab0 facts used here come from lab0.ai and Lab0's YC launch page.</p>
 </div></header>
+
+<section id="try" class="try"><div class="wrap">
+  <div class="reveal">
+    <span class="eyebrow">Try it</span>
+    <h2 class="h2">Give the agent a company. Watch it work.</h2>
+    <p class="lead">Type any B2B software company or implementation partner. In about 90 seconds the agent searches the web, scores the fit for Lab0, writes the outreach and checks it. The result opens right here.</p>
+  </div>
+  <div class="tryBox reveal">
+    <form id="tryForm" autocomplete="off">
+      <input id="tryCompany" maxlength="80" placeholder="Company name, e.g. Freshworks" aria-label="Company name" required>
+      <input id="tryWebsite" maxlength="100" placeholder="Website (optional)" aria-label="Website">
+      <button class="btn primary" id="tryBtn" type="submit">Run the agent →</button>
+    </form>
+    <div class="tryChips">Or one click: <button type="button" data-c="Freshworks" data-w="freshworks.com">Freshworks</button><button type="button" data-c="Kissflow" data-w="kissflow.com">Kissflow</button><button type="button" data-c="Mphasis" data-w="mphasis.com">Mphasis</button><button type="button" data-c="Chargebee" data-w="chargebee.com">Chargebee</button></div>
+    <div id="tryRun" hidden>
+      <div class="tryHead"><b id="tryTitle">Researching…</b><span class="mono" id="tryClock">0:00</span></div>
+      <ol class="trySteps" id="trySteps"></ol>
+      <div id="tryResult"></div>
+    </div>
+    <p class="sm" style="margin-top:12px">Every run is real: live web search, live AI, and the result is saved to the Google Sheet behind the dashboard. Limited to 15 runs a day to stay inside free AI limits.</p>
+  </div>
+</div></section>
 
 <section id="problem"><div class="wrap split">
   <div class="reveal">
@@ -253,7 +300,7 @@ footer{border-top:1px solid var(--line);padding:40px 0 60px;color:var(--mut);fon
   </div>
   <div class="bp reveal" aria-label="How the three agents connect">
     <div class="lane">
-      <div class="lane-h"><b>1 · Research agent</b><span>Every weekday 8:41 am IST, or on a click</span></div>
+      <div class="lane-h"><b>1 · Research agent</b><span>When you press Try it, or on a click in n8n</span></div>
       <div class="chain">
         <div class="nd code"><b>Pick 5 companies</b><small>from 25 targets, rotating daily</small></div><div class="ar"></div>
         <div class="nd tool"><b>Search the web</b><small>Tavily, 3 searches each</small></div><div class="ar"></div>
@@ -267,7 +314,7 @@ footer{border-top:1px solid var(--line);padding:40px 0 60px;color:var(--mut);fon
     </div>
     <div class="hop">writes one row per company to the Google Sheet ↓</div>
     <div class="lane">
-      <div class="lane-h"><b>2 · Follow-up agent</b><span>Every weekday 9:30 am IST</span></div>
+      <div class="lane-h"><b>2 · Follow-up agent</b><span>9:30 am daily, switched on once outreach starts</span></div>
       <div class="chain">
         <div class="nd tool"><b>Read Sheet + CRM</b><small>latest row per company</small></div><div class="ar"></div>
         <div class="nd code"><b>Plan today</b><small>day 1 LinkedIn, day 3 and 7 emails, day 10 call</small></div><div class="ar"></div>
@@ -316,7 +363,7 @@ footer{border-top:1px solid var(--line);padding:40px 0 60px;color:var(--mut);fon
   <div class="dhead reveal">
     <div><span class="eyebrow">Live dashboard</span><h2 class="h2">Straight from the agent's Google Sheet.</h2>
     <p class="lead">This section reads the same Sheet the agent writes to, every time the page opens. Click a company to see its research, sources, emails and call brief.</p></div>
-    <div style="text-align:right"><div class="live" id="liveBadge"><span class="dot"></span><span id="liveTxt">Connecting to the Sheet…</span></div><div class="sm" id="lastRun"></div><div class="sm" id="nextRun"></div><button class="btn rf" id="refreshBtn" type="button">↻ Refresh data</button></div>
+    <div style="text-align:right"><div class="live" id="liveBadge"><span class="dot"></span><span id="liveTxt">Connecting to the Sheet…</span></div><div class="sm" id="lastRun"></div><button class="btn rf" id="refreshBtn" type="button">↻ Refresh data</button></div>
   </div>
   <div class="tiles" id="tiles"></div>
   <div class="charts">
@@ -412,7 +459,7 @@ document.querySelectorAll('.reveal').forEach(n => io.observe(n));
 /* ---------- workflow explorer ---------- */
 const AGENTS = [
   [
-    { t: 'Target list', w: 'code', d: '25 accounts: 20 implementation partners and 5 software vendors. A schedule runs the next 5 every weekday at 8:41 am, or anyone can run it by hand or type one company into a form.', in: 'Company, website, platform hint', out: '5 to 10 accounts per run', ex: '{ "company": "Conneqtion Group",\n  "website": "conneqtiongroup.com",\n  "platform_hint": "Oracle" }' },
+    { t: 'Target list', w: 'code', d: '25 accounts: 20 implementation partners and 5 software vendors, best fits first. Or one company typed into the Try it box on this page.', in: 'Company, website, platform hint', out: '5 to 10 accounts per run', ex: '{ "company": "Conneqtion Group",\n  "website": "conneqtiongroup.com",\n  "platform_hint": "Oracle" }' },
     { t: 'Web research', w: 'tool', d: 'Tavily runs 3 searches per company: profile and size, hiring signals, news and deadlines. Duplicate links are removed.', in: 'Company name + website', out: 'Numbered snippets, each with its URL', ex: '[1] Hiring: Oracle SCM Solution Architect\n    https://in.jooble.org/jdp/...\n[2] Winner, 2026 Oracle Partner Award\n    https://conneqtiongroup.com/news/...' },
     { t: 'Score the fit', w: 'ai', d: 'The AI reads only those snippets, picks the segment (SI or Vendor), fills the 6-part rubric and lists buyer roles, with a source link for every claim.', in: 'Research snippets + rubric', out: 'Strict JSON: signals, scores, angle', ex: '"scores": { "platform_fit": 25,\n  "size_fit": 8, "deadline_exposure": 0,\n  "delivery_pressure": 20,\n  "ai_openness": 5, "region": 3 }' },
     { t: 'Guardrails', w: 'code', d: 'Code deletes signals whose link never came from the search, caps scores that lack evidence, keeps buyer roles only and recomputes the total. Hot 70+, Warm 50 to 69, Cold below 50.', in: 'AI proposal', out: 'Verified account + tier', ex: '<span class="c">// the AI proposes, code decides</span>\n<span class="k">if</span> (!allowed.has(signal.source_url))\n  <span class="s">drop(signal)</span>\n<span class="k">if</span> (score.delivery_pressure > 10 && !hasHiring)\n  <span class="s">cap(10)</span>' },
@@ -472,11 +519,6 @@ function fixDate(v) {
   return h == null ? `${y}-${p(m + 1)}-${p(d)}` : new Date(y, m, d, h, mi || 0, sec || 0).toISOString();
 }
 function niceDate(s) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s)); return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : s; }
-function nextRunText() {
-  const n = new Date(), ist = new Date(n.getTime() + (330 + n.getTimezoneOffset()) * 60000);
-  for (let i = 0; i < 8; i++) { const d = new Date(ist); d.setDate(ist.getDate() + i); d.setHours(8, 41, 0, 0); const wd = d.getDay(); if (wd > 0 && wd < 6 && d > ist) return 'Next agent run: ' + d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) + ', 8:41 am IST'; }
-  return '';
-}
 function loadSheet(name) {
   if (window.__LAB0_TEST && window.__LAB0_TEST[name]) return Promise.resolve(window.__LAB0_TEST[name]);
   return new Promise((resolve, reject) => {
@@ -493,7 +535,7 @@ function loadSheet(name) {
         resolve(rows);
       } catch (e) { reject(e); }
     };
-    s.src = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?headers=1&sheet=' + encodeURIComponent(name) + '&tqx=out:json;responseHandler:' + cb;
+    s.src = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?headers=1&sheet=' + encodeURIComponent(name) + '&tqx=out:json;responseHandler:' + cb + '&cb=' + Date.now();
     s.onerror = () => { cleanup(); reject(new Error('blocked')); };
     document.head.append(s);
   });
@@ -628,13 +670,13 @@ $('#drawer').addEventListener('click', e => { if (e.target.closest('[data-close]
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('#drawer').classList.remove('open'); document.body.style.overflow = ''; } });
 function copy(text) { (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).catch(() => { const t = el('textarea'); t.value = text; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }).finally(() => { const ts = $('#toast'); ts.classList.add('show'); setTimeout(() => ts.classList.remove('show'), 1300); }); }
 
-let loading = false;
+let loading = false, LAST_ACTIONS = [];
 function loadAll(manual) {
   if (loading) return; loading = true; if (manual) $('#refreshBtn').textContent = 'Refreshing…';
   return Promise.all([loadSheet('Sheet1'), loadSheet('Daily Actions').catch(() => [])]).then(([rows, actions]) => {
   $('#liveBadge').classList.remove('off');
   $('#liveTxt').textContent = 'Live from Google Sheets · checked ' + new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
-  $('#nextRun').textContent = nextRunText();
+  LAST_ACTIONS = actions;
   renderDashboard(rows, actions);
 }).catch(err => {
   $('#liveBadge').classList.add('off'); $('#liveTxt').textContent = 'Live data unavailable right now';
@@ -643,6 +685,61 @@ function loadAll(manual) {
 }).finally(() => { loading = false; $('#refreshBtn').textContent = '↻ Refresh data'; });
 }
 $('#refreshBtn').addEventListener('click', () => loadAll(true));
+
+/* ---------- Try it: runs the real agent on one company ---------- */
+const TRY_URL = 'https://lab-api.autothynk.com/webhook/lab0-try';
+const TRY_STEPS = [['Searching the web', 'Tavily, 3 searches', 0], ['Scoring the fit for Lab0', 'AI reads only the search results', 14], ['Checking the evidence', 'code deletes anything without a source', 30], ['Writing 3 emails, a LinkedIn note and a call brief', 'AI, only Lab0\'s public facts', 38], ['Quality check', 'code checks numbers, links, platforms', 62], ['Saving to the Sheet and the CRM', 'Google Sheets + HubSpot', 72]];
+let tryTimer = null, tryPoll = null, tryBusy = false;
+function trySteps(sec, finished) {
+  const ol = $('#trySteps'); ol.innerHTML = '';
+  TRY_STEPS.forEach(([t, d, at], i) => {
+    const next = TRY_STEPS[i + 1] ? TRY_STEPS[i + 1][2] : Infinity;
+    const st = finished ? 'done' : sec >= next ? 'done' : sec >= at ? 'run' : '';
+    ol.append(el('li', { class: st }, el('i', null, st === 'done' ? '✓' : ''), el('span', null, t, ' ', el('small', null, d))));
+  });
+}
+function tryStop() { clearInterval(tryTimer); clearInterval(tryPoll); tryBusy = false; $('#tryBtn').disabled = false; $('#tryBtn').textContent = 'Run the agent →'; }
+function tryFail(msg) { tryStop(); $('#tryTitle').textContent = 'Not started'; $('#trySteps').innerHTML = ''; $('#tryResult').innerHTML = ''; $('#tryResult').append(el('div', { class: 'tryErr' }, msg)); }
+function tryShow(row) {
+  const [st] = statusInfo(row.status);
+  const r = $('#tryResult'); r.innerHTML = '';
+  r.append(el('div', { class: 'tryCard' },
+    el('div', { class: 'sm' }, [row.segment, row.platform].filter(Boolean).join(' · ')),
+    el('h4', null, row.company, ' ', el('span', { class: 'tier', style: 'margin-left:6px;vertical-align:middle;background:' + (COLORS[row.tier] || '#888') }, (row.tier || '-') + ' ' + num(row.score))),
+    el('div', { class: 'sm' }, st),
+    el('p', null, String(row.best_angle || row.summary || '')),
+    el('button', { class: 'btn primary', onclick: () => openDrawer(row) }, 'Open the research, emails and call brief')));
+}
+function runTry(company, website) {
+  if (tryBusy) return;
+  company = company.trim(); website = (website || '').trim();
+  if (company.length < 2) { $('#tryCompany').focus(); return; }
+  tryBusy = true; $('#tryBtn').disabled = true; $('#tryBtn').textContent = 'Running…';
+  $('#tryRun').hidden = false; $('#tryResult').innerHTML = ''; $('#tryTitle').textContent = 'Researching ' + company + '…';
+  const start = Date.now(); trySteps(0);
+  tryTimer = setInterval(() => { const sec = Math.floor((Date.now() - start) / 1000); $('#tryClock').textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); trySteps(Math.min(sec, 80)); if (sec > 240) { tryStop(); $('#tryTitle').textContent = 'Still working'; $('#tryResult').append(el('div', { class: 'tryErr' }, 'This one is taking longer than usual. It will appear in the dashboard below when it finishes.')); } }, 1000);
+  fetch(TRY_URL + '?company=' + encodeURIComponent(company) + '&website=' + encodeURIComponent(website))
+    .then(r => r.json())
+    .then(res => {
+      if (!res.ok) return tryFail(res.reason || 'The agent could not start.');
+      const key = company.toLowerCase().split(/\s+/)[0];
+      tryPoll = setInterval(() => {
+        if (Date.now() - start < 20000) return;
+        loadSheet('Sheet1').then(rows => {
+          const fresh = rows.filter(x => x.company && new Date(x.processed_at).getTime() >= start - 5000);
+          const hit = fresh.find(x => String(x.company).toLowerCase().includes(key)) || fresh[fresh.length - 1];
+          if (!hit) return;
+          tryStop(); trySteps(0, true);
+          const sec = Math.round((Date.now() - start) / 1000);
+          $('#tryTitle').textContent = 'Done in ' + sec + ' seconds';
+          renderDashboard(rows, LAST_ACTIONS); tryShow(hit);
+        }).catch(() => {});
+      }, 6000);
+    })
+    .catch(() => tryFail('The agent server did not answer. Please try again in a minute.'));
+}
+$('#tryForm').addEventListener('submit', e => { e.preventDefault(); runTry($('#tryCompany').value, $('#tryWebsite').value); });
+document.querySelectorAll('.tryChips button').forEach(b => b.addEventListener('click', () => { $('#tryCompany').value = b.dataset.c; $('#tryWebsite').value = b.dataset.w; runTry(b.dataset.c, b.dataset.w); }));
 loadAll();
 setInterval(() => { if (!document.hidden && !$('#drawer').classList.contains('open')) loadAll(); }, 60000);
 })();

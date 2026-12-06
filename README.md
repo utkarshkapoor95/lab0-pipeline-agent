@@ -23,7 +23,7 @@ A human approves before anything is sent. Built by Utkarsh Kapoor. Not affiliate
 | `prompts/` | The three AI prompts, readable |
 | `config/icp_and_scoring.md` | Lab0's ideal customer, the rubric and the guardrails |
 | `deliverables/` | Outreach samples, a discovery brief, the 30-day GTM plan and the proof pack PDF |
-| `tests/` | Offline logic tests (23 checks for agent 1, 9 for agent 2) and live results |
+| `tests/` | Offline logic tests (26 checks for agent 1, 9 for agent 2) and live results |
 
 ## Who it targets, and why
 
@@ -64,7 +64,8 @@ Enterprises and the Big Four are marked founder-led: the agent prepares those ac
    - word limits, that the company is named, and no hype words;
    - email numbers must come from the account's own sourced research or Lab0's facts;
    - claimed results and pilot lengths are flagged (Lab0's only public result: an AEM UAT cut from three months to two weeks);
-   - an SI being told it works on a platform it doesn't use is flagged.
+   - an SI being told it works on a platform it doesn't use is flagged;
+   - links must be the company's own site or a sourced signal, and offers of a whitepaper or attachment are flagged (Lab0 has none).
 9. **Save:** one row per company in Google Sheets, updated rather than duplicated. For passing rows, HubSpot finds or creates the company, then updates its Lab0 deal or creates one, so there's one deal per company.
 10. **Rate limit:** a 65-second pause between companies. Research runs on `gpt-oss-120b` and writing on `gpt-oss-20b`, so each stays inside its own free daily limit.
 
@@ -106,7 +107,7 @@ Output goes to the **Daily Actions** tab. Agent 2 makes no AI calls, so it costs
 
 ## Testing
 
-- **`node tests/simulate_pipeline.js`: 23/23 pass.** It runs every code step with fake API answers. It covers every mistake seen in the live runs on 6 Dec: a hiring title used as the contact, an invented "6-day pilot", a made-up date, "a pilot showed a 10-day reduction", "Oracle S/4HANA" sent to an Oracle partner, and a duplicate deal. It also covers the false alarms the first strict version raised: "1,000 staff", the "three-month" fact, and Lab0's own platform list.
+- **`node tests/simulate_pipeline.js`: 26/26 pass.** It runs every code step with fake API answers. It covers every mistake seen in the live runs on 6 Dec: a hiring title used as the contact, an invented "6-day pilot", a made-up date, "a pilot showed a 10-day reduction", "Oracle S/4HANA" sent to an Oracle partner, and a duplicate deal. It also covers the false alarms the first strict version raised: "1,000 staff", the "three-month" fact, and Lab0's own platform list, and "Lab0" itself being read as the number 0. It also covers an invented link ("lab0.com/whitepaper") from the 21:00 run.
 - **`node tests/simulate_followup.js`: 9/9 pass.**
 - Live results, and what each run taught: `tests/TEST_RESULTS.md`.
 

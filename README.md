@@ -5,17 +5,53 @@
 An AI GTM system built as proof of work for **Lab0 (YC P26)**, for its Founding GTM (AI-native) role. It covers the daily routine of a founding GTM hire with three n8n workflows:
 
 1. **Research and outreach agent:** finds implementation partners and software vendors that fit Lab0, researches each one on the web, and scores the fit against a rubric. It then drafts outreach a busy buyer would read, prepares the discovery call, and logs everything to Google Sheets and HubSpot.
-2. **Daily follow-up agent:** every weekday at 9:30 IST, it reads the pipeline and writes today's to-do list: who to email, message or call, with the exact message. It also lists HubSpot deals nobody has touched for 7+ days.
+2. **Daily follow-up agent:** every weekday at 9:30 IST (after the research agent's 8:41 run), it reads the pipeline and writes today's to-do list: who to email, message or call, with the exact message. It also lists HubSpot deals nobody has touched for 7+ days.
 3. **Live dashboard:** [lab.autothynk.com](https://lab.autothynk.com) reads the same Google Sheet every time it opens. It shows scores, sources, emails and call briefs. (`workflow/lab0_live_dashboard.json` is an alternative dashboard page served by n8n itself.)
 
 A human approves before anything is sent. Built by Utkarsh Kapoor. Not affiliated with or endorsed by Lab0.
+
+## The workflow at a glance
+
+```mermaid
+flowchart LR
+  subgraph A1["1 · Research agent (weekdays 8:41 am IST, or on a click)"]
+    direction LR
+    T["Pick 5 companies<br/>from 25 targets"] --> S["Search the web<br/>Tavily, 3 searches"]
+    S --> AI1["AI scores the fit<br/>Groq"]
+    AI1 --> G["Code checks evidence<br/>deletes unsourced claims"]
+    G --> D{"Hot or Warm?"}
+    D -- "Cold" --> SAVE
+    D -- "yes" --> AI2["AI writes 3 emails,<br/>LinkedIn note, call brief"]
+    AI2 --> Q["Code quality gate<br/>numbers, links, platforms"]
+    Q --> SAVE["Google Sheet<br/>one row per company"]
+    Q -- "passed" --> HS["HubSpot<br/>one deal per company"]
+  end
+  subgraph A2["2 · Follow-up agent (weekdays 9:30 am IST)"]
+    direction LR
+    R["Read Sheet + HubSpot"] --> P["Plan today<br/>day 1, 3, 7, 10 touches"] --> DA["Daily Actions tab"]
+  end
+  subgraph A3["3 · Live dashboard (any time)"]
+    direction LR
+    W["lab.autothynk.com<br/>reads the Sheet"] --> H["Human reviews and sends"]
+  end
+  SAVE --> R
+  HS --> R
+  SAVE --> W
+  DA --> W
+```
+
+## See it live
+
+- **The dashboard** reads the Google Sheet each time the page opens, and again every minute while it stays open. There is also a Refresh button.
+- **New data** arrives every weekday morning: at 8:41 am IST the research agent works through the next 5 of the 25 targets. At 9:30 am the follow-up agent writes the day's to-do list. Watch "Last agent run" on the dashboard change.
+- **A live demo** takes about 2 minutes. Open the n8n form "Lab0 account research", type any company, then press Refresh on the dashboard. The new company appears with its score, sources, emails and call brief.
 
 ## What's in this repo
 
 | Path | What it is |
 |---|---|
 | `docs/index.html` | The hero page and live dashboard, published at lab.autothynk.com (GitHub Pages) |
-| `workflow/lab0_pipeline_agent.json` | Agent 1, the n8n workflow (33 steps) |
+| `workflow/lab0_pipeline_agent.json` | Agent 1, the n8n workflow (34 steps) |
 | `workflow/lab0_daily_followup_agent.json` | Agent 2, the daily follow-up workflow (12 steps, no AI, ₹0) |
 | `workflow/lab0_live_dashboard.json` | Optional dashboard page served by n8n (5 steps) |
 | `workflow/build_*.py` | Generators that write the three workflow files |

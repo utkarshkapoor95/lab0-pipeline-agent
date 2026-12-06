@@ -1,0 +1,943 @@
+{
+  "name": "TEST Lab0 Pipeline Agent: research, score, outreach, CRM",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "fc3afa1c-8df2-572b-afcb-41f460e1cd81",
+      "name": "Run on account list",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit this list (or swap this node for a Google Sheets 'Get rows' node).\n// platform_hint is optional.\nconst accounts = [{\"company\":\"Conneqtion Group\",\"website\":\"conneqtiongroup.com\",\"platform_hint\":\"Oracle\"},{\"company\":\"CloudFronts\",\"website\":\"cloudfronts.com\",\"platform_hint\":\"Dynamics 365\"},{\"company\":\"Tiny Cold Co\",\"website\":\"\",\"platform_hint\":\"\"}];\nreturn accounts.map(a => ({ json: a }));"
+      },
+      "id": "0bff53c8-fb01-5ea2-b228-3639ad9be6e1",
+      "name": "Account list",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -980,
+        0
+      ],
+      "notes": "Edit targets here",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const CONFIG = {\n  \"TAVILY_URL\": \"http://127.0.0.1:8787\",\n  \"GROQ_URL\": \"http://127.0.0.1:8787\",\n  \"HUBSPOT_URL\": \"http://127.0.0.1:8787\",\n  \"MODEL_RESEARCH\": \"openai/gpt-oss-120b\",\n  \"MODEL_WRITE\": \"openai/gpt-oss-120b\",\n  \"REASONING_EFFORT\": \"low\",\n  \"MAX_RESEARCH_CHARS\": 6500,\n  \"HOT_MIN\": 70,\n  \"WARM_MIN\": 50,\n  \"WAIT_SECONDS\": 1,\n  \"SENDER_NAME\": \"Utkarsh\",\n  \"USE_HUBSPOT\": true,\n  \"HUBSPOT_PIPELINE_ID\": \"default\",\n  \"HUBSPOT_STAGE_HOT\": \"appointmentscheduled\",\n  \"HUBSPOT_STAGE_WARM\": \"qualifiedtobuy\",\n  \"USE_TELEGRAM\": false,\n  \"TELEGRAM_CHAT_ID\": \"\",\n  \"PROMPT_RESEARCH\": \"You are a B2B research analyst working for Lab0 (YC P26). Lab0 builds AI agents that run enterprise software implementations: discovery, document drafting, configuration, testing and change requests, on Oracle, SAP S/4HANA, Microsoft Dynamics 365, ServiceNow, Salesforce and Adobe AEM. Consultants approve every agent output. System integrators deliver with Lab0 as \\\"[their firm] powered by Lab0\\\" to raise margin on fixed-bid work and win rate and capacity on time-and-materials work. Entry point is a pilot on one real project.\\n\\nYour job: read ONLY the research snippets provided and judge how well this company fits Lab0's ideal customer (mid-size implementation partners, 25 to 500 people, one-platform specialists, in India, the GCC or the US).\\n\\nRules:\\n- Use only facts present in the snippets. If something is not in the snippets, put it in `missing_info`. Never guess employee counts, customers or dates.\\n- Every signal MUST include a `source_url` copied exactly from the snippets.\\n- Dated hooks you may use when evidence supports them: UAE e-invoicing (large businesses 1 Jan 2027, smaller 1 Jul 2027); Dynamics NAV 2017 end of extended support 11 Jan 2027; SAP ECC mainstream maintenance end of 2027; Oracle EBS 12.2 Sales and Marketing Premier Support Dec 2027; Adobe AEM 6.5 on-prem core support 28 Feb 2027.\\n- Score with this rubric:\\n  - platform_fit 0 to 25: Oracle 25, SAP 22, Dynamics 365 20, ServiceNow 18, Salesforce 15, Adobe AEM 15, other 5\\n  - size_fit 0 to 20: 25 to 500 people = 20; 501 to 1,000 = 12; 10 to 24 = 8; over 1,000 = 3; unknown = 8 (use practice size if known)\\n  - deadline_exposure 0 to 20: explicit evidence they sell migration or compliance work tied to a dated hook = 20; implied by customer base or region = 10; none = 0\\n  - delivery_pressure 0 to 20: live job posts for implementation consultants, architects or project managers = 20; public growth claims = 10; none = 0\\n  - ai_openness 0 to 10: publicly AI-first = 10; mentions AI = 5; none = 0\\n  - region 0 to 5: India and GCC = 5; one of them = 3; other = 1\\n- Big Four firms and IT services companies over 5,000 people: segment \\\"Founder-led\\\", still score them.\\n\\nReturn ONE JSON object with exactly these keys:\\n{\\n  \\\"company\\\": string,\\n  \\\"website\\\": string,\\n  \\\"hq\\\": string,\\n  \\\"primary_platform\\\": \\\"Oracle\\\" | \\\"SAP\\\" | \\\"Dynamics 365\\\" | \\\"ServiceNow\\\" | \\\"Salesforce\\\" | \\\"Adobe AEM\\\" | \\\"Other\\\",\\n  \\\"platforms\\\": [string],\\n  \\\"size_estimate\\\": string,\\n  \\\"segment\\\": \\\"SI\\\" | \\\"Enterprise\\\" | \\\"Founder-led\\\" | \\\"Not a fit\\\",\\n  \\\"summary\\\": string (max 2 sentences),\\n  \\\"signals\\\": [{\\\"type\\\": \\\"hiring\\\" | \\\"deadline\\\" | \\\"growth\\\" | \\\"ai\\\" | \\\"region\\\" | \\\"news\\\", \\\"evidence\\\": string, \\\"source_url\\\": string}],\\n  \\\"scores\\\": {\\\"platform_fit\\\": int, \\\"size_fit\\\": int, \\\"deadline_exposure\\\": int, \\\"delivery_pressure\\\": int, \\\"ai_openness\\\": int, \\\"region\\\": int},\\n  \\\"deadline_hook\\\": string,\\n  \\\"own_ai_accelerator\\\": boolean,\\n  \\\"target_roles\\\": [string],\\n  \\\"best_angle\\\": string (one line: the single most relevant reason Lab0 matters to them now),\\n  \\\"disqualifiers\\\": [string],\\n  \\\"missing_info\\\": [string],\\n  \\\"confidence\\\": \\\"high\\\" | \\\"medium\\\" | \\\"low\\\"\\n}\",\n  \"PROMPT_OUTREACH\": \"You write first-touch B2B outreach for Lab0's founding GTM team. The reader is a busy Founder, Head of Delivery or Practice Head at an implementation partner. They get 50 vendor emails a week. Your email must earn a reply by being specific to them.\\n\\nFacts about Lab0 you MAY use (nothing else):\\n- AI agents draft delivery documents, configure systems and write tests; the SI's consultants approve every output before the client sees it.\\n- SIs deliver as \\\"[firm] powered by Lab0\\\" and keep the client relationship.\\n- About 25 delivery documents drafted per project.\\n- One Adobe AEM journey UAT for a large bank went from three months to two weeks.\\n- Works across Oracle, SAP S/4HANA, Dynamics 365, ServiceNow, Salesforce, Adobe AEM.\\n- Starts with a pilot on one real project, measured against the firm's last three comparable projects.\\n- Backed by Y Combinator.\\n\\nRules:\\n- Open with THEIR signal (a job post, a deadline their clients face, a claim on their site). Never open with \\\"I hope\\\", \\\"I came across\\\", \\\"My name is\\\".\\n- One idea per email. Plain words. No hype words: revolutionize, synergy, cutting-edge, game-changer, leverage, unlock, seamless.\\n- Email 1: max 110 words, ends with a low-friction question, not a meeting demand.\\n- LinkedIn note: max 280 characters.\\n- Email 2 (day 3): a different angle (the margin or capacity math, or the deadline), max 90 words.\\n- Email 3 (day 8): short break-up with one useful resource or offer, max 60 words.\\n- Never invent customer names, numbers or results beyond the facts above.\\n- Sign as \\\"{{sender_name}}, Lab0\\\".\\n\\nReturn ONE JSON object:\\n{\\n  \\\"email_1\\\": {\\\"subject\\\": string, \\\"body\\\": string},\\n  \\\"linkedin_note\\\": string,\\n  \\\"email_2\\\": {\\\"subject\\\": string, \\\"body\\\": string},\\n  \\\"email_3\\\": {\\\"subject\\\": string, \\\"body\\\": string},\\n  \\\"signal_used\\\": string,\\n  \\\"persona\\\": string\\n}\",\n  \"PROMPT_BRIEF\": \"You prepare a one-page brief so a Lab0 seller walks into a first call already understanding the account. Use only the validated research. Where facts are missing, write a question instead of an assumption.\\n\\nReturn ONE JSON object:\\n{\\n  \\\"snapshot\\\": string (3 lines: who they are, platform, size, region),\\n  \\\"why_now\\\": string (the dated or observed trigger, with its source),\\n  \\\"hypothesis\\\": string (one sentence: where Lab0 most likely helps them),\\n  \\\"likely_pains\\\": [string] (3 to 4, each tied to evidence or marked \\\"to validate\\\"),\\n  \\\"questions\\\": [string] (6 open questions, in call order: current delivery, where projects stall, fixed-bid vs T&M mix, senior bottleneck, how they'd judge a pilot, who else decides),\\n  \\\"objections\\\": [{\\\"objection\\\": string, \\\"response\\\": string}] (3: \\\"we already use AI / have our own accelerator\\\", \\\"clients won't accept AI-drafted documents\\\", \\\"no bandwidth for a pilot\\\"),\\n  \\\"qualification\\\": {\\\"need\\\": string, \\\"authority\\\": string, \\\"timing\\\": string, \\\"budget\\\": string},\\n  \\\"pilot_idea\\\": string (one real project type for a first pilot),\\n  \\\"red_flags\\\": [string]\\n}\"\n};\n\n// Works for both triggers: the account list (company/website/platform_hint)\n// and the form (Company / Website / Platform).\nconst runId = new Date().toISOString().replace(/[:.]/g, '-');\nconst out = [];\nfor (const item of $input.all()) {\n  const j = item.json;\n  const company = String(j.company || j.Company || '').trim();\n  if (!company) continue;\n  let website = String(j.website || j.Website || '').trim().toLowerCase();\n  website = website.replace(/^https?:\\/\\//, '').replace(/^www\\./, '').replace(/\\/.*$/, '');\n  const platform_hint = String(j.platform_hint || j['Platform (optional)'] || j.Platform || '').trim();\n  out.push({ json: { company, website, platform_hint, run_id: runId, config: CONFIG } });\n}\nif (!out.length) throw new Error('No company names in the input.');\nreturn out;"
+      },
+      "id": "4e769038-dbe1-5747-8b4e-9b8d3b4f5ea2",
+      "name": "Normalize + config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -760,
+        100
+      ],
+      "notes": "All settings + prompts live here",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "a1792a2f-6765-54b6-824e-6d250ac8136a",
+      "name": "Loop accounts",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -540,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One account per loop pass. Three searches: profile, hiring, news/deadlines.\nconst a = $('Loop accounts').first().json;\nconst name = '\"' + a.company + '\"';\nconst p = a.platform_hint || '';\nconst site = a.website ? ' ' + a.website : '';\nconst queries = [\n  { label: 'Company profile', query: `${name}${site} ${p} implementation partner employees offices` },\n  { label: 'Hiring signals', query: `${name} hiring ${p} consultant OR architect OR \"project manager\" 2026` },\n  { label: 'News and deadlines', query: `${name} ${p} migration OR e-invoicing OR AI OR partner 2026` },\n];\nreturn queries.map(q => ({ json: { label: q.label, body: { query: q.query.replace(/\\s+/g, ' ').trim(), search_depth: 'basic', max_results: 5, include_answer: false } } }));"
+      },
+      "id": "f9d11dea-11b0-5935-bec8-f9e49b30dbe0",
+      "name": "Plan research queries",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -320,
+        200
+      ],
+      "notes": "",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Normalize + config').first().json.config.TAVILY_URL }}/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "9aac55d6-b19c-5746-aef0-dec55f2722f1",
+      "name": "Tavily: web search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -100,
+        200
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_TAVILY",
+          "name": "Tavily API (Bearer)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "notes": "3 searches per account",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "function parseJSON(s) {\n  if (!s) return null;\n  s = String(s).trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();\n  try { return JSON.parse(s); } catch (e) {\n    const m = s.match(/\\{[\\s\\S]*\\}/);\n    if (m) { try { return JSON.parse(m[0]); } catch (e2) {} }\n    return null;\n  }\n}\nfunction llmText(resp) { return resp && resp.choices && resp.choices[0] && resp.choices[0].message ? resp.choices[0].message.content : null; }\nfunction words(s) { return String(s || '').trim().split(/\\s+/).filter(Boolean).length; }\n\nconst cfg = $('Normalize + config').first().json.config;\nconst acct = $('Loop accounts').first().json;\nconst plans = $('Plan research queries').all();\nconst snippets = []; const urls = new Set(); let n = 1; let errors = 0;\n$input.all().forEach((it, qi) => {\n  if (it.json.error) { errors++; return; }\n  const label = (plans[qi] && plans[qi].json.label) || 'Search';\n  for (const r of (it.json.results || [])) {\n    const u = String(r.url || '').trim();\n    if (!u || urls.has(u)) continue;\n    urls.add(u);\n    snippets.push(`[${n++}] (${label}) ${r.title || ''}\\nURL: ${u}\\n${String(r.content || '').replace(/\\s+/g, ' ').slice(0, 600)}`);\n  }\n});\nlet text = snippets.join('\\n\\n');\nif (text.length > cfg.MAX_RESEARCH_CHARS) text = text.slice(0, cfg.MAX_RESEARCH_CHARS) + '\\n[truncated]';\nconst user = `Company: ${acct.company}\\nWebsite: ${acct.website || 'unknown'}\\nPlatform hint: ${acct.platform_hint || 'unknown'}\\n\\nResearch snippets (numbered, with URLs):\\n${text || 'NO RESULTS FOUND'}`;\nconst groq_body = {\n  model: cfg.MODEL_RESEARCH, temperature: 0.2, reasoning_effort: cfg.REASONING_EFFORT,\n  response_format: { type: 'json_object' },\n  messages: [{ role: 'system', content: cfg.PROMPT_RESEARCH }, { role: 'user', content: user }],\n};\nreturn [{ json: { ...acct, config: undefined, research_text: text, allowed_urls: [...urls], source_count: urls.size, search_errors: errors, groq_body } }];"
+      },
+      "id": "7366a4ca-b2e4-5ed7-b791-004b3feee5d7",
+      "name": "Build research pack",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        120,
+        200
+      ],
+      "notes": "",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Normalize + config').first().json.config.GROQ_URL }}/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.groq_body) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "e6ac71e9-4d82-56d5-8139-fa51b3f4b812",
+      "name": "Groq: research + score",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        340,
+        200
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_GROQ",
+          "name": "Groq API (Bearer)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "notes": "",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "jsCode": "function parseJSON(s) {\n  if (!s) return null;\n  s = String(s).trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();\n  try { return JSON.parse(s); } catch (e) {\n    const m = s.match(/\\{[\\s\\S]*\\}/);\n    if (m) { try { return JSON.parse(m[0]); } catch (e2) {} }\n    return null;\n  }\n}\nfunction llmText(resp) { return resp && resp.choices && resp.choices[0] && resp.choices[0].message ? resp.choices[0].message.content : null; }\nfunction words(s) { return String(s || '').trim().split(/\\s+/).filter(Boolean).length; }\n\n// Guardrails: the LLM proposes, this code decides.\nconst cfg = $('Normalize + config').first().json.config;\nconst pack = $('Build research pack').first().json;\nconst resp = $input.first().json;\nconst issues = [];\nlet a = parseJSON(llmText(resp));\nif (!a) { issues.push('Research LLM returned no valid JSON'); a = {}; }\nif (resp.error) issues.push('Research LLM call failed: ' + JSON.stringify(resp.error).slice(0, 200));\n\n// 1. Keep only signals whose URL really came back from search (no invented sources).\nconst allowed = new Set(pack.allowed_urls || []);\nconst raw = Array.isArray(a.signals) ? a.signals : [];\nconst signals = raw.filter(s => s && s.source_url && allowed.has(String(s.source_url).trim()));\nif (raw.length - signals.length > 0) issues.push(`${raw.length - signals.length} signal(s) dropped: URL not in research`);\n\n// 2. Clamp each score to its maximum and recompute the total in code.\nconst MAX = { platform_fit: 25, size_fit: 20, deadline_exposure: 20, delivery_pressure: 20, ai_openness: 10, region: 5 };\nconst scores = {};\nfor (const k of Object.keys(MAX)) {\n  let v = parseInt((a.scores || {})[k], 10); if (isNaN(v)) v = 0;\n  scores[k] = Math.max(0, Math.min(MAX[k], v));\n}\n// 3. Top scores need matching evidence.\nconst has = t => signals.some(s => s.type === t);\nif (scores.delivery_pressure > 10 && !has('hiring')) { scores.delivery_pressure = 10; issues.push('delivery_pressure capped: no sourced hiring signal'); }\nif (scores.deadline_exposure > 10 && !has('deadline')) { scores.deadline_exposure = 10; issues.push('deadline_exposure capped: no sourced deadline signal'); }\nif (scores.ai_openness > 5 && !has('ai')) { scores.ai_openness = 5; issues.push('ai_openness capped: no sourced AI signal'); }\nconst total = Object.values(scores).reduce((x, y) => x + y, 0);\nconst tier = total >= cfg.HOT_MIN ? 'Hot' : total >= cfg.WARM_MIN ? 'Warm' : 'Cold';\nif (!pack.source_count) issues.push('No search results: research manually');\n\nconst account = {\n  company: a.company || pack.company, website: a.website || pack.website, hq: a.hq || '',\n  primary_platform: a.primary_platform || pack.platform_hint || '', platforms: a.platforms || [],\n  size_estimate: a.size_estimate || 'unknown', segment: a.segment || 'unknown', summary: a.summary || '',\n  signals, scores, total, tier, deadline_hook: a.deadline_hook || '', own_ai_accelerator: !!a.own_ai_accelerator,\n  target_roles: a.target_roles || [], best_angle: a.best_angle || '', disqualifiers: a.disqualifiers || [],\n  missing_info: a.missing_info || [], confidence: a.confidence || 'low',\n};\nconst route_write = tier !== 'Cold' && pack.source_count > 0 && !['Not a fit', 'Founder-led'].includes(account.segment);\nconst persona = account.target_roles[0] || 'Head of Delivery';\nconst accJSON = JSON.stringify(account);\nconst mk = (system, user) => ({\n  model: cfg.MODEL_WRITE, temperature: 0.5, reasoning_effort: cfg.REASONING_EFFORT, response_format: { type: 'json_object' },\n  messages: [{ role: 'system', content: system }, { role: 'user', content: user }],\n});\nreturn [{ json: {\n  account, persona, issues, route_write, run_id: pack.run_id,\n  research_tokens: (resp.usage && resp.usage.total_tokens) || null,\n  outreach_body: mk(cfg.PROMPT_OUTREACH.replace('{{sender_name}}', cfg.SENDER_NAME), `Account research (validated JSON): ${accJSON}\\nWrite for persona: ${persona}`),\n  brief_body: mk(cfg.PROMPT_BRIEF, `Account research (validated JSON): ${accJSON}`),\n} }];"
+      },
+      "id": "2b2b6ab4-82c9-5d52-86bd-0f05908545d5",
+      "name": "Validate + score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        200
+      ],
+      "notes": "Guardrails: drop unsourced signals, recompute score",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c74ca02e-3ed9-57d2-8a55-722402155960",
+              "leftValue": "={{ $json.route_write }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "07463807-f13d-5be3-a26a-0d2da1166deb",
+      "name": "Hot or Warm?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        780,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Normalize + config').first().json.config.GROQ_URL }}/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.outreach_body) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "851cd2a5-f544-536d-ad3d-3594961defd2",
+      "name": "Groq: write outreach",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1000,
+        100
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_GROQ",
+          "name": "Groq API (Bearer)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "notes": "",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Normalize + config').first().json.config.GROQ_URL }}/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Validate + score').first().json.brief_body) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "515177fe-cace-5b06-b2cd-2b24abcf6d5c",
+      "name": "Groq: discovery brief",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1220,
+        100
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_GROQ",
+          "name": "Groq API (Bearer)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "notes": "",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "jsCode": "function parseJSON(s) {\n  if (!s) return null;\n  s = String(s).trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();\n  try { return JSON.parse(s); } catch (e) {\n    const m = s.match(/\\{[\\s\\S]*\\}/);\n    if (m) { try { return JSON.parse(m[0]); } catch (e2) {} }\n    return null;\n  }\n}\nfunction llmText(resp) { return resp && resp.choices && resp.choices[0] && resp.choices[0].message ? resp.choices[0].message.content : null; }\nfunction words(s) { return String(s || '').trim().split(/\\s+/).filter(Boolean).length; }\n\n// Quality gate for the writing. Anything failing is marked needs_review.\nconst cfg = $('Normalize + config').first().json.config;\nconst v = $('Validate + score').first().json;\nconst acc = v.account;\nconst out = parseJSON(llmText($('Groq: write outreach').first().json)) || {};\nconst brief = parseJSON(llmText($input.first().json)) || {};\nconst issues = [...v.issues];\nconst banned = ['i hope', 'i came across', 'my name is', 'revolutioniz', 'synergy', 'cutting-edge', 'game-changer', 'leverage', 'unlock', 'seamless'];\nconst e1 = (out.email_1 || {}).body || '';\nconst all = [e1, (out.email_2 || {}).body, (out.email_3 || {}).body, out.linkedin_note].join(' ').toLowerCase();\nif (!e1) issues.push('Outreach missing');\nif (words(e1) > 130) issues.push(`Email 1 too long (${words(e1)} words)`);\nif ((out.linkedin_note || '').length > 300) issues.push('LinkedIn note over 300 characters');\nbanned.forEach(b => { if (all.includes(b)) issues.push(`Banned phrase: \"${b}\"`); });\nconst short = acc.company.split(/[\\s(]/)[0].toLowerCase();\nif (e1 && !e1.toLowerCase().includes(short)) issues.push('Email 1 does not name the company');\n// Numbers in the email must be ones we allow (Lab0's public facts or the account's own signals).\nconst okNums = new Set(['25', '3', '2', '2026', '2027', '1', '11', '30', '50']);\nJSON.stringify(acc.signals).match(/\\d+/g)?.forEach(x => okNums.add(x));\n(e1.match(/\\b\\d+\\b/g) || []).forEach(x => { if (!okNums.has(x)) issues.push(`Unverified number in email: ${x}`); });\nif (!(brief.questions || []).length) issues.push('Discovery brief missing');\nconst qa_pass = !issues.some(i => /Outreach missing|too long|Banned|does not name|Unverified number|invalid|failed/i.test(i));\nconst row = {\n  run_id: v.run_id, company: acc.company, website: acc.website, hq: acc.hq, platform: acc.primary_platform,\n  size: acc.size_estimate, segment: acc.segment, tier: acc.tier, score: acc.total,\n  score_breakdown: Object.entries(acc.scores).map(([k, x]) => `${k}:${x}`).join(' | '),\n  summary: acc.summary, best_angle: acc.best_angle, deadline_hook: acc.deadline_hook,\n  signals: acc.signals.map(s => `[${s.type}] ${s.evidence} (${s.source_url})`).join('\\n'),\n  persona: v.persona, target_roles: acc.target_roles.join(', '),\n  email_1_subject: (out.email_1 || {}).subject || '', email_1: e1,\n  linkedin_note: out.linkedin_note || '',\n  email_2: [(out.email_2 || {}).subject, (out.email_2 || {}).body].filter(Boolean).join('\\n\\n'),\n  email_3: [(out.email_3 || {}).subject, (out.email_3 || {}).body].filter(Boolean).join('\\n\\n'),\n  discovery_questions: (brief.questions || []).map((q, i) => `${i + 1}. ${q}`).join('\\n'),\n  objections: (brief.objections || []).map(o => `${o.objection} -> ${o.response}`).join('\\n'),\n  pilot_idea: brief.pilot_idea || '', why_now: brief.why_now || '',\n  missing_info: acc.missing_info.join(', '), confidence: acc.confidence,\n  status: qa_pass ? 'ready_for_review' : 'needs_review', qa_issues: issues.join('; '),\n  human_check: '', processed_at: new Date().toISOString(),\n};\nreturn [{ json: { ...row, push_hubspot: cfg.USE_HUBSPOT && qa_pass, alert_hot: cfg.USE_TELEGRAM && acc.tier === 'Hot' } }];"
+      },
+      "id": "7c3fc38c-1268-5c4d-b219-dd4ecc2ca7db",
+      "name": "Check outreach + build row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        100
+      ],
+      "notes": "Quality gate",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const v = $input.first().json;\nconst acc = v.account;\nconst row = {\n  run_id: v.run_id, company: acc.company, website: acc.website, hq: acc.hq, platform: acc.primary_platform,\n  size: acc.size_estimate, segment: acc.segment, tier: acc.tier, score: acc.total,\n  score_breakdown: Object.entries(acc.scores).map(([k, x]) => `${k}:${x}`).join(' | '),\n  summary: acc.summary, best_angle: acc.best_angle, deadline_hook: acc.deadline_hook,\n  signals: acc.signals.map(s => `[${s.type}] ${s.evidence} (${s.source_url})`).join('\\n'),\n  persona: '', target_roles: acc.target_roles.join(', '),\n  email_1_subject: '', email_1: '', linkedin_note: '', email_2: '', email_3: '',\n  discovery_questions: '', objections: '', pilot_idea: '', why_now: '',\n  missing_info: acc.missing_info.join(', '), confidence: acc.confidence,\n  status: acc.tier === 'Cold' ? 'nurture_later' : 'skipped_' + acc.segment.toLowerCase().replace(/\\s+/g, '_'),\n  qa_issues: v.issues.join('; '), human_check: '', processed_at: new Date().toISOString(),\n};\nreturn [{ json: { ...row, push_hubspot: false, alert_hot: false } }];"
+      },
+      "id": "047c0a85-7fca-540d-aee9-0713b96346c8",
+      "name": "Build row (no outreach)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1220,
+        320
+      ],
+      "notes": "",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "id": "711da069-2303-5646-9e3b-54fc6e113a10",
+      "name": "Row ready",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1660,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_YOUR_GOOGLE_SHEET_URL",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Pipeline",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "b0d19b89-56f7-55ae-9ac3-a37789df4a21",
+      "name": "Save to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1880,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_SHEETS",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "adeb2c50-418e-50ac-8b10-8d23f38c14f5",
+              "leftValue": "={{ $json.alert_hot }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f263a709-e5d0-5cd5-938c-ba85686e9e8d",
+      "name": "Hot alert?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1880,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalize + config').first().json.config.TELEGRAM_CHAT_ID }}",
+        "text": "=\ud83d\udd25 Hot account: {{ $json.company }} ({{ $json.score }}/100)\n{{ $json.best_angle }}\nStatus: {{ $json.status }}",
+        "additionalFields": {}
+      },
+      "id": "491e8e00-a65c-54f2-b0c4-8db0a1356ae1",
+      "name": "Telegram: Hot account",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2100,
+        140
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_TELEGRAM",
+          "name": "Telegram Bot"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "87533fde-c5d4-58ea-ad62-c846df5dee87",
+              "leftValue": "={{ $json.push_hubspot }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cfdb3c94-d1ec-58ed-88d0-5f6f848ac082",
+      "name": "Push to HubSpot?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1880,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Normalize + config').first().json.config.HUBSPOT_URL }}/crm/v3/objects/companies/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ filterGroups: [{ filters: [{ propertyName: 'domain', operator: 'EQ', value: $json.website || 'none' }] }], properties: ['name', 'domain'], limit: 1 }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "880c1c19-8690-552f-91db-3d6a73a916c9",
+      "name": "HubSpot: find company",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2100,
+        320
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_HUBSPOT",
+          "name": "HubSpot Private App (Bearer)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "notes": "",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Normalize + config').first().json.config;\nconst row = $('Row ready').first().json;\nconst found = ($input.first().json.results || [])[0];\nconst stage = row.tier === 'Hot' ? cfg.HUBSPOT_STAGE_HOT : cfg.HUBSPOT_STAGE_WARM;\nreturn [{ json: {\n  exists: !!found, company_id: found ? found.id : null,\n  company_body: { properties: { name: row.company, domain: row.website, description: `${row.tier} ${row.score}/100. ${row.summary}`.slice(0, 1000) } },\n  deal_props: { dealname: `Lab0 | ${row.company} (${row.tier} ${row.score})`, pipeline: cfg.HUBSPOT_PIPELINE_ID, dealstage: stage,\n    description: `Angle: ${row.best_angle}\\nWhy now: ${row.why_now}\\nNext step: send email 1 to ${row.persona} after human check.`.slice(0, 2000) },\n} }];"
+      },
+      "id": "7fd72662-de9b-5d25-90b4-f7560f1fab8a",
+      "name": "HubSpot: plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2320,
+        320
+      ],
+      "notes": "",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "bf3638d3-6c69-5666-ac90-eca762c383f3",
+              "leftValue": "={{ $json.exists }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "01b47d84-c1b9-559a-a54f-53de8b1adf11",
+      "name": "Company exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2540,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Normalize + config').first().json.config.HUBSPOT_URL }}/crm/v3/objects/companies",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.company_body) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "54563a52-e48f-5259-9ef3-34d8ae5fec9d",
+      "name": "HubSpot: create company",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2760,
+        420
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_HUBSPOT",
+          "name": "HubSpot Private App (Bearer)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "notes": "",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('HubSpot: plan').first().json;\nreturn [{ json: { ...plan, company_id: $input.first().json.id } }];"
+      },
+      "id": "d2d25c24-eacc-5322-8286-16d699d6d588",
+      "name": "HubSpot: carry id",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2980,
+        420
+      ],
+      "notes": "",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Normalize + config').first().json.config.HUBSPOT_URL }}/crm/v3/objects/deals",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ properties: $json.deal_props, associations: [{ to: { id: $json.company_id }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 341 }] }] }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "3e414567-b7d7-541b-a367-509c777958b9",
+      "name": "HubSpot: create deal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3200,
+        320
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_HUBSPOT",
+          "name": "HubSpot Private App (Bearer)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "notes": "",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "amount": "={{ $('Normalize + config').first().json.config.WAIT_SECONDS }}",
+        "unit": "seconds"
+      },
+      "id": "79cab697-0bf7-5ee3-9066-e43430a1d409",
+      "name": "Wait (Groq free-tier limit)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1880,
+        560
+      ],
+      "webhookId": "822653a9-6950-50a5-8ad0-639aa3e5f26a"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Count what happened across every loop pass.\nconst tally = { Hot: 0, Warm: 0, Cold: 0, needs_review: 0, total: 0 };\nfor (let run = 0; run < 500; run++) {\n  let items;\n  try { items = $('Row ready').all(0, run); } catch (e) { break; }\n  if (!items || !items.length) break;\n  for (const it of items) { tally.total++; tally[it.json.tier] = (tally[it.json.tier] || 0) + 1; if (it.json.status === 'needs_review') tally.needs_review++; }\n}\nreturn [{ json: { finished_at: new Date().toISOString(), ...tally } }];"
+      },
+      "id": "ccc30166-c8bc-5e35-b209-33904a35a949",
+      "name": "Run summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -320,
+        -60
+      ],
+      "notes": "",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Run on account list": {
+      "main": [
+        [
+          {
+            "node": "Account list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Account list": {
+      "main": [
+        [
+          {
+            "node": "Normalize + config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize + config": {
+      "main": [
+        [
+          {
+            "node": "Loop accounts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop accounts": {
+      "main": [
+        [
+          {
+            "node": "Run summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Plan research queries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan research queries": {
+      "main": [
+        [
+          {
+            "node": "Tavily: web search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tavily: web search": {
+      "main": [
+        [
+          {
+            "node": "Build research pack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build research pack": {
+      "main": [
+        [
+          {
+            "node": "Groq: research + score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq: research + score": {
+      "main": [
+        [
+          {
+            "node": "Validate + score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate + score": {
+      "main": [
+        [
+          {
+            "node": "Hot or Warm?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hot or Warm?": {
+      "main": [
+        [
+          {
+            "node": "Groq: write outreach",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build row (no outreach)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq: write outreach": {
+      "main": [
+        [
+          {
+            "node": "Groq: discovery brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq: discovery brief": {
+      "main": [
+        [
+          {
+            "node": "Check outreach + build row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check outreach + build row": {
+      "main": [
+        [
+          {
+            "node": "Row ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build row (no outreach)": {
+      "main": [
+        [
+          {
+            "node": "Row ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Row ready": {
+      "main": [
+        [
+          {
+            "node": "Save to Google Sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Hot alert?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Push to HubSpot?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Wait (Groq free-tier limit)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hot alert?": {
+      "main": [
+        [
+          {
+            "node": "Telegram: Hot account",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Push to HubSpot?": {
+      "main": [
+        [
+          {
+            "node": "HubSpot: find company",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "HubSpot: find company": {
+      "main": [
+        [
+          {
+            "node": "HubSpot: plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot: plan": {
+      "main": [
+        [
+          {
+            "node": "Company exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Company exists?": {
+      "main": [
+        [
+          {
+            "node": "HubSpot: create deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HubSpot: create company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot: create company": {
+      "main": [
+        [
+          {
+            "node": "HubSpot: carry id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot: carry id": {
+      "main": [
+        [
+          {
+            "node": "HubSpot: create deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait (Groq free-tier limit)": {
+      "main": [
+        [
+          {
+            "node": "Loop accounts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "id": "lab0testrun01",
+  "active": false
+}

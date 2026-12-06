@@ -1,0 +1,297 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab0 Pipeline Dashboard</title><style>
+:root{--bg:#0d1210;--card:#141b18;--line:#24302b;--txt:#e7ece9;--mut:#93a39b;--acc:#5fd39a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:24px 16px 60px}h1{margin:0;font-size:26px}h2{font-size:17px;margin:0 0 12px}
+.sub{color:var(--mut);margin:4px 0 20px}.grid{display:grid;gap:14px}.tiles{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.two{grid-template-columns:repeat(auto-fit,minmax(440px,1fr))}@media(max-width:960px){.two{grid-template-columns:1fr}}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}.tv{font-size:30px;font-weight:700}.tk2{color:var(--mut);font-size:13px}
+.m{color:var(--mut);font-size:12.5px}.donut{width:180px;height:180px}.dn{fill:var(--txt);font-size:30px;font-weight:700;text-anchor:middle}.dl{fill:var(--mut);font-size:12px;text-anchor:middle}
+.dwrap{display:flex;align-items:center;gap:24px;flex-wrap:wrap}.lg{display:flex;align-items:center;gap:8px;margin:6px 0}.lg i{width:12px;height:12px;border-radius:3px;display:inline-block}.lg b{margin-left:auto;padding-left:16px}
+.bar{display:grid;grid-template-columns:150px 1fr 34px;gap:10px;align-items:center;margin:6px 0}.bn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.bt{background:#1d2622;border-radius:6px;height:14px;overflow:hidden}.bf{display:block;height:100%;border-radius:6px}.bv{text-align:right;font-weight:600;font-size:13px}
+.ticks{position:relative;height:16px;margin-left:160px;margin-right:44px}.tk{position:absolute;transform:translateX(-50%);font-size:11px;color:var(--mut)}
+.fn{position:relative;background:#1d2622;border-radius:8px;height:34px;margin:8px 0;display:flex;align-items:center;padding:0 12px;overflow:hidden}
+.ff{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#2f8f62,#5fd39a);opacity:.55}.fn span,.fn b{position:relative}.fn b{margin-left:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left;padding:10px 8px;border-top:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:600;border-top:0}
+.tier{color:#111;font-weight:700;border-radius:6px;padding:1px 7px;font-size:12px}.st{border-radius:999px;padding:2px 9px;font-size:12px;white-space:nowrap}
+.ok{background:#1f4d36;color:#8ff0bd}.warn{background:#5a4417;color:#ffd27a}.mute{background:#26302c;color:var(--mut)}.chip{background:#1f3550;color:#9cc4ff;border-radius:6px;padding:1px 7px;font-size:12px}
+details summary{cursor:pointer;color:var(--acc);font-size:12.5px;margin-top:6px}pre{white-space:pre-wrap;background:#0f1513;border:1px solid var(--line);border-radius:8px;padding:10px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace}
+h4{margin:12px 0 4px;font-size:13px}a{color:var(--acc)}.tablewrap{overflow-x:auto}footer{color:var(--mut);font-size:12px;margin-top:24px}
+@media(max-width:560px){.bar{grid-template-columns:100px 1fr 30px}.ticks{margin-left:110px}}
+</style></head><body><div class="wrap">
+<h1>Lab0 Pipeline Dashboard</h1>
+<div class="sub">Implementation partners researched, scored and drafted by the Lab0 Pipeline Agent. Live from the pipeline sheet. Last agent run: 2026-12-06 13:00 UTC</div>
+<div class="grid tiles"><div class="tile"><div class="tv">20</div><div class="tk2">Accounts researched</div></div><div class="tile"><div class="tv">5</div><div class="tk2">Hot (70+)</div></div><div class="tile"><div class="tv">6</div><div class="tk2">Warm (50 to 69)</div></div><div class="tile"><div class="tv">56</div><div class="tk2">Average score</div><div class="m">out of 100</div></div><div class="tile"><div class="tv">11</div><div class="tk2">Ready to send</div><div class="m">passed every quality check</div></div><div class="tile"><div class="tv">0</div><div class="tk2">Needs review</div><div class="m">flagged by the quality check</div></div><div class="tile"><div class="tv">0</div><div class="tk2">Email 1 sent</div></div></div>
+<div class="grid two" style="margin-top:14px">
+<div class="card"><h2>Tier split</h2><div class="dwrap"><svg viewBox="0 0 180 180" class="donut"><path d="M90,20A70,70 0 0 1 160,90L134,90A44,44 0 0 0 90,46Z" fill="#ff6b4a"><title>Hot: 5</title></path><path d="M160,90A70,70 0 0 1 68.36881039375369,156.57395614066075L76.40325224750232,131.84648671698676A44,44 0 0 0 134,90Z" fill="#f5b83d"><title>Warm: 6</title></path><path d="M68.36881039375369,156.57395614066075A70,70 0 0 1 89.99999999999999,20L89.99999999999999,46A44,44 0 0 0 76.40325224750232,131.84648671698676Z" fill="#5b8def"><title>Cold: 9</title></path><text x="90" y="88" class="dn">20</text><text x="90" y="108" class="dl">accounts</text></svg><div><div class="lg"><i style="background:#ff6b4a"></i>Hot<b>5</b></div><div class="lg"><i style="background:#f5b83d"></i>Warm<b>6</b></div><div class="lg"><i style="background:#5b8def"></i>Cold<b>9</b></div></div></div></div>
+<div class="card"><h2>Pipeline funnel</h2><div class="fn"><div class="ff" style="width:100%"></div><span>Researched</span><b>20</b></div><div class="fn"><div class="ff" style="width:55.00000000000001%"></div><span>Hot or Warm</span><b>11</b></div><div class="fn"><div class="ff" style="width:55.00000000000001%"></div><span>Passed quality check</span><b>11</b></div><div class="fn"><div class="ff" style="width:4%"></div><span>Email 1 sent</span><b>0</b></div></div>
+<div class="card"><h2>Fit score by company</h2><div class="bar"><span class="bn" title="Conneqtion Group">Conneqtion Group</span><span class="bt"><span class="bf" style="width:85%;background:#ff6b4a"></span></span><span class="bv">85</span></div><div class="bar"><span class="bn" title="CloudFronts">CloudFronts</span><span class="bt"><span class="bf" style="width:83%;background:#ff6b4a"></span></span><span class="bv">83</span></div><div class="bar"><span class="bn" title="SAVIC Technologies">SAVIC Technologies</span><span class="bt"><span class="bf" style="width:82%;background:#ff6b4a"></span></span><span class="bv">82</span></div><div class="bar"><span class="bn" title="Applexus Technologies">Applexus Technologies</span><span class="bt"><span class="bf" style="width:79%;background:#ff6b4a"></span></span><span class="bv">79</span></div><div class="bar"><span class="bn" title="Alphavima Technologies">Alphavima Technologies</span><span class="bt"><span class="bf" style="width:70%;background:#ff6b4a"></span></span><span class="bv">70</span></div><div class="bar"><span class="bn" title="Aspire Systems">Aspire Systems</span><span class="bt"><span class="bf" style="width:65%;background:#f5b83d"></span></span><span class="bv">65</span></div><div class="bar"><span class="bn" title="PrecisionTech">PrecisionTech</span><span class="bt"><span class="bf" style="width:63%;background:#f5b83d"></span></span><span class="bv">63</span></div><div class="bar"><span class="bn" title="LMTEQ">LMTEQ</span><span class="bt"><span class="bf" style="width:63%;background:#f5b83d"></span></span><span class="bv">63</span></div><div class="bar"><span class="bn" title="Systime">Systime</span><span class="bt"><span class="bf" style="width:58%;background:#f5b83d"></span></span><span class="bv">58</span></div><div class="bar"><span class="bn" title="Online24x7 India">Online24x7 India</span><span class="bt"><span class="bf" style="width:55%;background:#f5b83d"></span></span><span class="bv">55</span></div><div class="bar"><span class="bn" title="InfoBeans">InfoBeans</span><span class="bt"><span class="bf" style="width:50%;background:#f5b83d"></span></span><span class="bv">50</span></div><div class="bar"><span class="bn" title="OracleEase Consulting">OracleEase Consulting</span><span class="bt"><span class="bf" style="width:48%;background:#5b8def"></span></span><span class="bv">48</span></div><div class="bar"><span class="bn" title="AppsGuru Consulting">AppsGuru Consulting</span><span class="bt"><span class="bf" style="width:46%;background:#5b8def"></span></span><span class="bv">46</span></div><div class="bar"><span class="bn" title="Ogma">Ogma</span><span class="bt"><span class="bf" style="width:46%;background:#5b8def"></span></span><span class="bv">46</span></div><div class="bar"><span class="bn" title="Univon DMCC">Univon DMCC</span><span class="bt"><span class="bf" style="width:46%;background:#5b8def"></span></span><span class="bv">46</span></div><div class="bar"><span class="bn" title="Lydian Global Business Services">Lydian Global Business Services</span><span class="bt"><span class="bf" style="width:45%;background:#5b8def"></span></span><span class="bv">45</span></div><div class="bar"><span class="bn" title="RJT Solution Beacon">RJT Solution Beacon</span><span class="bt"><span class="bf" style="width:36%;background:#5b8def"></span></span><span class="bv">36</span></div><div class="bar"><span class="bn" title="ROSTAN Technologies">ROSTAN Technologies</span><span class="bt"><span class="bf" style="width:33%;background:#5b8def"></span></span><span class="bv">33</span></div><div class="bar"><span class="bn" title="Woxro">Woxro</span><span class="bt"><span class="bf" style="width:31%;background:#5b8def"></span></span><span class="bv">31</span></div><div class="bar"><span class="bn" title="Mergen Corporates">Mergen Corporates</span><span class="bt"><span class="bf" style="width:29%;background:#5b8def"></span></span><span class="bv">29</span></div><div class="m" style="margin-top:8px">Hot is 70 or more, Warm 50 to 69, Cold below 50.</div></div>
+<div class="card"><h2>Platform mix</h2><div class="bar"><span class="bn">Oracle</span><span class="bt"><span class="bf" style="width:100%;background:#5fd39a"></span></span><span class="bv">8</span></div><div class="bar"><span class="bn">SAP</span><span class="bt"><span class="bf" style="width:62.5%;background:#5fd39a"></span></span><span class="bv">5</span></div><div class="bar"><span class="bn">Dynamics 365</span><span class="bt"><span class="bf" style="width:50%;background:#5fd39a"></span></span><span class="bv">4</span></div><div class="bar"><span class="bn">ServiceNow</span><span class="bt"><span class="bf" style="width:37.5%;background:#5fd39a"></span></span><span class="bv">3</span></div></div>
+</div>
+<div class="card" style="margin-top:14px"><h2>Today's actions <span class="m">(2026-12-07)</span></h2><div class="tablewrap"><table><tr><th>Channel</th><th>Company</th><th>What to do</th><th>Message</th></tr><tr><td><span class="chip">Email</span></td><td><b>Conneqtion Group</b><div class="m">Hot 85</div></td><td>Review and send email 1<div class="m">UAE e-invoicing 1 Jan 2027</div></td><td><details><summary>Show</summary><pre>Subject
+
+Body</pre></details></td></tr></table></div></div>
+<div class="card" style="margin-top:14px"><h2>Accounts</h2><div class="tablewrap"><table><tr><th>Company</th><th>Platform</th><th>Tier</th><th>Status</th><th>Best angle</th></tr><tr>
+<td><b>Conneqtion Group</b><div class="m">conneqtiongroup.com · Bengaluru, India (branches UK, UAE)</div></td>
+<td>Oracle</td>
+<td style="white-space:nowrap"><span class="tier" style="background:#ff6b4a">Hot</span> <b>85</b></td>
+<td><span class="st ok">Ready to send</span></td>
+<td>Hiring PMs and Fusion consultants at the same time = delivery capacity is the constraint; agents add capacity without adding seniors.<details><summary>Research, emails and call brief</summary>
+<h4>Why now</h4><p></p>
+<h4>Evidence</h4><ul><li>[hiring] Open roles: Project Manager (posted days ago), Oracle Fusion PPM consultant, Fusion SCM, OIC developer, EBS technical <a href="https://www.foundit.in/job/cq10141-project-manager-conneqtion-group-bengaluru-bangalore-60465074" target="_blank" rel="noopener">source</a></li><li>[deadline] Hiring EBS R12 technical consultants while selling Fusion: EBS-to-Fusion modernization work in the book <a href="https://www.foundit.in/job/cq10115-oracle-ebs-technical-consultant-conneqtion-group-bengaluru-bangalore-42565887" target="_blank" rel="noopener">source</a></li><li>[region] Branches in the UK and UAE; ~106 people, founded 2019 <a href="https://builtin.com/company/conneqtion-group" target="_blank" rel="noopener">source</a></li></ul>
+<h4>Contact</h4><p> ()</p>
+
+
+
+
+</details></td></tr><tr>
+<td><b>CloudFronts</b><div class="m">cloudfronts.com · Mumbai, India (Singapore, US)</div></td>
+<td>Dynamics 365</td>
+<td style="white-space:nowrap"><span class="tier" style="background:#ff6b4a">Hot</span> <b>83</b></td>
+<td><span class="st ok">Ready to send</span></td>
+<td>Already sells itself as AI-first; Lab0 gives them AI-drafted delivery documents and tests to prove it on every project.<details><summary>Research, emails and call brief</summary>
+<h4>Why now</h4><p></p>
+<h4>Evidence</h4><ul><li>[hiring] Hiring D365 F&amp;O Finance Functional Architect/Lead (Jan 2026) and D365 CRM developer (Jun 2026) <a href="https://getmereferred.com/job-listing/d365-fo-finance-functional-architect-lead-cloudfronts-ai-first-microsoft-solutions-partner-mumbai-5-to-10-years-experience-f5cd6a6e-57ee-4235-a405-00a4c11da941" target="_blank" rel="noopener">source</a></li><li>[ai] Calls itself &#39;AI First Microsoft Solutions Partner&#39; in job posts <a href="https://www.hirist.tech/j/cloudfronts-technologies-finance-functional-architect-lead-ms-dynamics-365-fando-1554769" target="_blank" rel="noopener">source</a></li><li>[deadline] Runs migrations to Dynamics 365 Finance for clients (e.g. insurance client case study) <a href="https://query.prod.cms.rt.microsoft.com/cms/api/am/binary/RW12Skc" target="_blank" rel="noopener">source</a></li></ul>
+<h4>Contact</h4><p> ()</p>
+
+
+
+
+</details></td></tr><tr>
+<td><b>SAVIC Technologies</b><div class="m">savictech.com · Navi Mumbai, India (2 Dubai offices, Singapore, US, UK)</div></td>
+<td>SAP</td>
+<td style="white-space:nowrap"><span class="tier" style="background:#ff6b4a">Hot</span> <b>82</b></td>
+<td><span class="st ok">Ready to send</span></td>
+<td>UAE e-invoicing go-lives land on 1 Jan and 1 Jul 2027; a pilot that cuts design docs and UAT time hits their busiest window.<details><summary>Research, emails and call brief</summary>
+<h4>Why now</h4><p></p>
+<h4>Evidence</h4><ul><li>[deadline] Markets UAE FTA e-invoicing compliance in its SAP implementations, two Dubai offices <a href="https://www.savictech.com/sap-partner-uae/" target="_blank" rel="noopener">source</a></li><li>[growth] 482+ clients, 125+ S/4HANA projects claimed on homepage <a href="https://savictech.com/" target="_blank" rel="noopener">source</a></li><li>[news] Publishing buyer guides on choosing an S/4HANA partner in India (20 Nov 2026) <a href="https://www.savictech.com/insights/how-to-choose-sap-s4hana-partner-india/" target="_blank" rel="noopener">source</a></li></ul>
+<h4>Contact</h4><p> ()</p>
+
+
+
+
+</details></td></tr><tr>
+<td><b>Applexus Technologies</b><div class="m">applexus.com · Seattle, US (delivery centres in India, Middle East, UK, Canada)</div></td>
+<td>SAP</td>
+<td style="white-space:nowrap"><span class="tier" style="background:#ff6b4a">Hot</span> <b>79</b></td>
+<td><span class="st ok">Ready to send</span></td>
+<td>Their own tool handles code migration; Lab0 complements it on documents, requirements traceability and UAT evidence.<details><summary>Research, emails and call brief</summary>
+<h4>Why now</h4><p></p>
+<h4>Evidence</h4><ul><li>[deadline] Case study: ECC to S/4HANA migration with CeleRITE before ECC support ends in 2027 <a href="https://sapinsider.org/vendor-showcase/applexus/" target="_blank" rel="noopener">source</a></li><li>[ai] Positions as &#39;AI-first SAP Gold Partner&#39;, 850+ consultants <a href="https://www.sap.com/partners/profile/applexus-technologies-inc" target="_blank" rel="noopener">source</a></li><li>[growth] Acquired Absoft (UK SAP partner since 1991) <a href="https://www.lincolninternational.com/transactions/applexus-technologies-has-acquired-absoft/" target="_blank" rel="noopener">source</a></li></ul>
+<h4>Contact</h4><p> ()</p>
+
+
+
+
+</details></td></tr><tr>
+<td><b>Alphavima Technologies</b><div class="m">alphavima.com · Mississauga, Canada (teams in US, UK, UAE, India)</div></td>
+<td>Dynamics 365</td>
+<td style="white-space:nowrap"><span class="tier" style="background:#ff6b4a">Hot</span> <b>70</b></td>
+<td><span class="st ok">Ready to send</span></td>
+<td>NAV 2017 support ends 11 Jan 2027: a wave of NAV-to-BC upgrades, each needing the same documents and test scripts.<details><summary>Research, emails and call brief</summary>
+<h4>Why now</h4><p></p>
+<h4>Evidence</h4><ul><li>[deadline] Sells Business Central migration services (NAV/GP to BC) across India and the Middle East <a href="https://alphavima.com/microsoft-business-central-erp/business-central-migration-in-pune-india/" target="_blank" rel="noopener">source</a></li><li>[region] Teams in the US, UK, UAE and India <a href="https://www.erp-pilot.com/partners/microsoft/alphavima-technologies-inc" target="_blank" rel="noopener">source</a></li><li>[ai] Promotes Copilot AI across BC finance and procurement <a href="https://alphavima.com/microsoft-business-central-erp/business-central-for-professional-services-in-chennai-india/" target="_blank" rel="noopener">source</a></li></ul>
+<h4>Contact</h4><p> ()</p>
+
+
+
+
+</details></td></tr><tr>
+<td><b>Aspire Systems</b><div class="m">aspiresys.com · Chennai, India</div></td>
+<td>Oracle</td>
+<td style="white-space:nowrap"><span class="tier" style="background:#f5b83d">Warm</span> <b>65</b></td>
+<td><span class="st ok">Ready to send</span></td>
+<td>A 300-person Oracle practice is exactly Lab0&#39;s upper size band: one method across all projects.<details><summary>Research, emails and call brief</summary>
+<h4>Why now</h4><p></p>
+<h4>Evidence</h4><ul><li>[growth] 300+ Oracle specialists, 100+ implementations, modernization and AI-driven automation offering <a href="https://www.erpresearch.com/oracle-partners/india" target="_blank" rel="noopener">source</a></li></ul>
+<h4>Contact</h4><p> ()</p>
+
+
+
+
+</details></td></tr><tr>
+<td><b>PrecisionTech</b><div class="m">precisiontech.in · India (multi-city)</div></td>
+<td>SAP</td>
+<td style="white-space:nowrap"><span class="tier" style="background:#f5b83d">Warm</span> <b>63</b></td>
+<td><span class="st ok">Ready to send</span></td>
+<td>ECC customers must move by 2027; repeatable migration documents are where agents save the most senior time.<details><summary>Research, emails and call brief</summary>
+<h4>Why now</h4><p></p>
+<h4>Evidence</h4><ul><li>[deadline] Sells ECC and legacy ERP migration to RISE with SAP, India localisation incl. GST e-invoice <a href="https://precisiontech.in/software/sap/rise-with-sap/rise-with-sap-in-gudgaon/" target="_blank" rel="noopener">source</a></li><li>[growth] Claims 150+ cloud migration projects delivered <a href="https://precisiontech.in/software/sap/rise-with-sap/rise-with-sap-in-gudgaon/" target="_blank" rel="noopener">source</a></li></ul>
+<h4>Contact</h4><p> ()</p>
+
+
+
+
+</details></td></tr><tr>
+<td><b>LMTEQ</b><div class="m">lmteq.com · Chennai, India</div></td>
+<td>ServiceNow</td>
+<td style="white-space:nowrap"><span class="tier" style="background:#f5b83d">Warm</span> <b>63</b></td>
+<td><span class="st ok">Ready to send</span></td>
+<td>They sell speed (11-day go-live); agents that draft configs and tests make that repeatable, not heroic.<details><summary>Research, emails and call brief</summary>
+<h4>Why now</h4><p></p>
+<h4>Evidence</h4><ul><li>[hiring] Hiring IT Project Manager for ServiceNow delivery and ServiceNow inside sales <a href="https://www.foundit.in/job/lmteq-it-project-manager-lmteq-sap-it-support-and-services-chennai-49484933" target="_blank" rel="noopener">source</a></li><li>[ai] Markets AI-powered (Agentic AI) automation on ServiceNow <a href="https://www.servicenow.com/uk/partners/partner-finder/lmteq-llp.html" target="_blank" rel="noopener">source</a></li><li>[growth] Claims an 11-day ServiceNow implementation <a href="https://www.servicenow.com/partners/partner-finder/lmteq-llp.html" target="_blank" rel="noopener">source</a></li></ul>
+<h4>Contact</h4><p> ()</p>
+
+
+
+
+</details></td></tr><tr>
+<td><b>Systime</b><div class="m">systime.net · Noida, India</div></td>
+<td>Oracle</td>
+<td style="white-space:nowrap"><span class="tier" style="background:#f5b83d">Warm</span> <b>58</b></td>
+<td><span class="st ok">Ready to send</span></td>
+<td>JDE-to-Fusion modernization is document- and test-heavy, which is exactly the work Lab0&#39;s agents draft.<details><summary>Research, emails and call brief</summary>
+<h4>Why now</h4><p></p>
+<h4>Evidence</h4><ul><li>[deadline] Large JD Edwards practice; JDE World A9.4 is sustaining-only and JDE EAR/AMS premier ended Aug 2026 <a href="https://www.erpresearch.com/oracle-partners/systime" target="_blank" rel="noopener">source</a></li></ul>
+<h4>Contact</h4><p> ()</p>
+
+
+
+
+</details></td></tr><tr>
+<td><b>Online24x7 India</b><div class="m"> · India (Middle East &amp; Africa focus)</div></td>
+<td>Dynamics 365</td>
+<td style="white-space:nowrap"><span class="tier" style="background:#f5b83d">Warm</span> <b>55</b></td>
+<td><span class="st ok">Ready to send</span></td>
+<td>Middle East D365 clients all need e-invoicing changes in 2027: a repeatable project for a pilot.<details><summary>Research, emails and call brief</summary>
+<h4>Why now</h4><p></p>
+<h4>Evidence</h4><ul><li>[region] Mid-market D365 partner listed under Middle East &amp; Africa (AD) <a href="https://www.erpresearch.com/dynamics-partners/online24x7-india-pvt-ltd" target="_blank" rel="noopener">source</a></li></ul>
+<h4>Contact</h4><p> ()</p>
+
+
+
+
+</details></td></tr><tr>
+<td><b>InfoBeans</b><div class="m">infobeans.com · Indore, India (US, Germany, Dubai)</div></td>
+<td>ServiceNow</td>
+<td style="white-space:nowrap"><span class="tier" style="background:#f5b83d">Warm</span> <b>50</b></td>
+<td><span class="st ok">Ready to send</span></td>
+<td>Award-winning practice growing fast; agents protect margin as headcount scales.<details><summary>Research, emails and call brief</summary>
+<h4>Why now</h4><p></p>
+<h4>Evidence</h4><ul><li>[growth] ServiceNow Transformation Partner of the Year APAC 2026, 310+ specialists <a href="https://www.servicenow.com/uk/partners/partner-finder/infobeans-inc.html" target="_blank" rel="noopener">source</a></li><li>[ai] Holds Now Assist (GenAI) suite certifications <a href="https://www.servicenow.com/es/partners/partner-finder/infobeans-inc.html" target="_blank" rel="noopener">source</a></li></ul>
+<h4>Contact</h4><p> ()</p>
+
+
+
+
+</details></td></tr><tr>
+<td><b>OracleEase Consulting</b><div class="m"> · Hyderabad, India</div></td>
+<td>Oracle</td>
+<td style="white-space:nowrap"><span class="tier" style="background:#5b8def">Cold</span> <b>48</b></td>
+<td><span class="st mute">Nurture later</span></td>
+<td>Small senior team: every hour of document drafting saved goes straight to margin.<details><summary>Research, emails and call brief</summary>
+<h4>Why now</h4><p></p>
+<h4>Evidence</h4><ul><li>[growth] 30+ person Oracle Cloud ERP / OIC / APEX boutique <a href="https://www.erpresearch.com/oracle-partners/oracle-ease" target="_blank" rel="noopener">source</a></li></ul>
+<h4>Contact</h4><p> ()</p>
+
+
+
+
+</details></td></tr><tr>
+<td><b>AppsGuru Consulting</b><div class="m"> · Plano, US and Hyderabad, India</div></td>
+<td>Oracle</td>
+<td style="white-space:nowrap"><span class="tier" style="background:#5b8def">Cold</span> <b>46</b></td>
+<td><span class="st mute">Nurture later</span></td>
+<td>US-client, India-delivery model is where offshore senior capacity is the bottleneck.<details><summary>Research, emails and call brief</summary>
+<h4>Why now</h4><p></p>
+<h4>Evidence</h4><ul><li>[region] US + Hyderabad delivery model, 50% Oracle ERP consulting <a href="https://clutch.co/it-services/erp/oracle?page=5" target="_blank" rel="noopener">source</a></li></ul>
+<h4>Contact</h4><p> ()</p>
+
+
+
+
+</details></td></tr><tr>
+<td><b>Ogma</b><div class="m">ogma.in · India</div></td>
+<td>Oracle</td>
+<td style="white-space:nowrap"><span class="tier" style="background:#5b8def">Cold</span> <b>46</b></td>
+<td><span class="st mute">Nurture later</span></td>
+<td>Their 4-6 month Fusion timeline is the number Lab0 can compress.<details><summary>Research, emails and call brief</summary>
+<h4>Why now</h4><p></p>
+<h4>Evidence</h4><ul><li>[deadline] Sells India go-lives with GST e-invoicing; Fusion Financials in 4-6 months <a href="https://ogma.in/solutions/oracle-fusion-erp-india" target="_blank" rel="noopener">source</a></li></ul>
+<h4>Contact</h4><p> ()</p>
+
+
+
+
+</details></td></tr><tr>
+<td><b>Univon DMCC</b><div class="m"> · Dubai, UAE</div></td>
+<td>Oracle</td>
+<td style="white-space:nowrap"><span class="tier" style="background:#5b8def">Cold</span> <b>46</b></td>
+<td><span class="st mute">Nurture later</span></td>
+<td>Every Fusion client in the UAE needs ASP integration work before go-live dates.<details><summary>Research, emails and call brief</summary>
+<h4>Why now</h4><p></p>
+<h4>Evidence</h4><ul><li>[region] Dubai Oracle Fusion Cloud ERP partner <a href="https://erpresearch.com/oracle-partners/univon-dmcc" target="_blank" rel="noopener">source</a></li></ul>
+<h4>Contact</h4><p> ()</p>
+
+
+
+
+</details></td></tr><tr>
+<td><b>Lydian Global Business Services</b><div class="m"> · Pune, India (North America clients)</div></td>
+<td>SAP</td>
+<td style="white-space:nowrap"><span class="tier" style="background:#5b8def">Cold</span> <b>45</b></td>
+<td><span class="st mute">Nurture later</span></td>
+<td>Public-cloud rollouts are template-heavy: good fit for agent-drafted configuration documents.<details><summary>Research, emails and call brief</summary>
+<h4>Why now</h4><p></p>
+<h4>Evidence</h4><ul><li>[region] SAP S/4HANA Public Cloud implementer with Pune operations <a href="https://erpresearch.com/sap-partners/lydian-global-business-services-india" target="_blank" rel="noopener">source</a></li></ul>
+<h4>Contact</h4><p> ()</p>
+
+
+
+
+</details></td></tr><tr>
+<td><b>RJT Solution Beacon</b><div class="m"> · El Segundo, US and Gurugram, India</div></td>
+<td>Oracle</td>
+<td style="white-space:nowrap"><span class="tier" style="background:#5b8def">Cold</span> <b>36</b></td>
+<td><span class="st mute">Nurture later</span></td>
+<td>Pure Oracle shop: same platform as Lab0&#39;s deepest agents.<details><summary>Research, emails and call brief</summary>
+<h4>Why now</h4><p></p>
+<h4>Evidence</h4><ul><li>[region] 100% Oracle ERP consulting, US + Gurugram <a href="https://clutch.co/it-services/erp/oracle?page=4" target="_blank" rel="noopener">source</a></li></ul>
+<h4>Contact</h4><p> ()</p>
+
+
+
+
+</details></td></tr><tr>
+<td><b>ROSTAN Technologies</b><div class="m"> · Gurugram and Pimpri-Chinchwad, India</div></td>
+<td>SAP</td>
+<td style="white-space:nowrap"><span class="tier" style="background:#5b8def">Cold</span> <b>33</b></td>
+<td><span class="st mute">Nurture later</span></td>
+<td>Two-platform shop: one agent method across SAP and Oracle.<details><summary>Research, emails and call brief</summary>
+<h4>Why now</h4><p></p>
+<h4>Evidence</h4><ul><li>[region] 75% SAP / 25% Oracle ERP consulting in Gurugram and Pune region <a href="https://clutch.co/it-services/erp/oracle?page=4" target="_blank" rel="noopener">source</a></li></ul>
+<h4>Contact</h4><p> ()</p>
+
+
+
+
+</details></td></tr><tr>
+<td><b>Woxro</b><div class="m">woxro.com · India and US</div></td>
+<td>Dynamics 365</td>
+<td style="white-space:nowrap"><span class="tier" style="background:#5b8def">Cold</span> <b>31</b></td>
+<td><span class="st mute">Nurture later</span></td>
+<td>BC implementations are short and repeatable: agents cut setup and test time.<details><summary>Research, emails and call brief</summary>
+<h4>Why now</h4><p></p>
+<h4>Evidence</h4><ul><li>[region] Business Central implementation partner in India and the US <a href="https://woxro.com/services/erp-implementation/microsoft-dynamics-365-business-central" target="_blank" rel="noopener">source</a></li></ul>
+<h4>Contact</h4><p> ()</p>
+
+
+
+
+</details></td></tr><tr>
+<td><b>Mergen Corporates</b><div class="m"> · India</div></td>
+<td>ServiceNow</td>
+<td style="white-space:nowrap"><span class="tier" style="background:#5b8def">Cold</span> <b>29</b></td>
+<td><span class="st mute">Nurture later</span></td>
+<td>Small practice: Lab0 would let them bid larger ServiceNow projects.<details><summary>Research, emails and call brief</summary>
+<h4>Why now</h4><p></p>
+<h4>Evidence</h4><ul><li>[growth] ServiceNow practice with CSM, ITSM, FSO Banking certifications <a href="https://www.servicenow.com/de/partners/partner-finder/mergen-corporates-pvt-ltd.html" target="_blank" rel="noopener">source</a></li></ul>
+<h4>Contact</h4><p> ()</p>
+
+
+
+
+</details></td></tr></table></div></div>
+<footer>Every signal links to the public page it came from. Nothing is sent to any company without a human check. Built by Utkarsh Kapoor with n8n, Tavily, Groq, Google Sheets and HubSpot.</footer>
+</div></body></html>

@@ -546,7 +546,8 @@ function renderDashboard(rows, actions) {
   Object.entries(cnt).sort((a, b) => b[1] - a[1]).forEach(([k, v]) => { const f = el('div', { class: 'fl', style: 'width:' + (v / mmax * 100) + '%;background:' + (k.startsWith('Vendor') ? 'var(--cyan)' : 'var(--lime)') }); mix.append(el('div', { class: 'row' }, el('span', { class: 'nm' }, k), el('span', { class: 'tr' }, f), el('span', { class: 'v' }, v))); });
   // actions
   const aDate = actions.map(x => String(x.date || '')).filter(Boolean).sort().pop() || '';
-  const todays = actions.filter(x => String(x.date) === aDate && x.company && x.company !== '-');
+  const seenAct = new Map(); actions.filter(x => String(x.date) === aDate && x.company && x.company !== '-').forEach(x => seenAct.set([x.company, x.channel, x.action].join('|'), x));
+  const todays = [...seenAct.values()]; // the agent may run more than once a day: show each task once
   $('#actDate').textContent = aDate ? 'from the Daily Follow-up Agent, ' + niceDate(aDate) : '';
   const act = $('#actions'); act.innerHTML = '';
   if (!todays.length) act.textContent = aDate ? 'Nothing due on ' + niceDate(aDate) + '.' : 'The follow-up agent has not written a list yet.';

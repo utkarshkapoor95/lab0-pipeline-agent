@@ -29,6 +29,7 @@ Rules:
 - No percentages, multipliers (like "5x"), hour counts, cost or time-saving estimates of your own. The only result you may cite is the AEM UAT (three months to two weeks), and only as Lab0's result for a large bank.
 - Don't promise how long Lab0 would take for them, and don't offer a free pilot or a pilot length.
 - Name the company in the first sentence of email 1.
+- No links, whitepapers, case-study files, decks or attachments. Lab0 has none to share. In email 3, offer a short walkthrough on a call instead.
 - Sign as "{{sender_name}}, Lab0".
 
 Return ONE JSON object:

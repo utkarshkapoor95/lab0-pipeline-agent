@@ -246,7 +246,8 @@ const sentences = [(out.email_1 || {}).subject, e1, (out.email_2 || {}).subject,
   .filter(Boolean).join('\n').split(/(?<=[.!?])\s+|\n+/);
 const writing = sentences.join(' ');
 const resultVerb = /\b(showed|resulted|achieved|saved|saving|saves|reduced|reduction|cut|freed|freeing|frees|boosted|increased|faster by)\b/i;
-const quantity = /\d|%|\b(days?|weeks?|months?|hours?|half|twice|double)\b/i;
+// Digits only count as a quantity when they stand alone, so the 0 in "Lab0" is not a number.
+const quantity = /(?<![A-Za-z])\d+(\.\d+)?(?![A-Za-z])|%|\b(days?|weeks?|months?|hours?|half|twice|double)\b/i;
 const lab0Fact = /(three|3)[\s\-\u2010\u2011\u2012\u2013\u2014]?months?|\b6 months\b|\b10 days\b/i;
 sentences.forEach(s => { if (!/\?\s*$/.test(s) && resultVerb.test(s) && quantity.test(s) && !lab0Fact.test(s)) issues.push(`Possible invented result: "${s.trim().slice(0, 90)}"`); });
 // Invented pilot lengths ("a 6-day pilot", "a pilot of 2 weeks"): Lab0 has published none.
@@ -261,8 +262,17 @@ if (acc.segment === 'SI') {
     if (claimed && !new RegExp('\\b(' + pat + ')\\b', 'i').test(theirs)) issues.push(`Platform they don't use is named: ${name}`);
   }
 }
+// INVENTED LINKS AND RESOURCES. Any URL in the outreach must be one of the account's sourced signal URLs or the
+// company's own website. Lab0 has no public whitepaper, case-study file or deck, so offering one is flagged too.
+const okUrls = new Set([...(acc.signals || []).map(s => String(s.source_url || '').trim()), String(acc.website || '').trim()].filter(Boolean));
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+const okHosts = new Set([...okUrls].map(host).filter(Boolean));
+(writing.match(/https?:\/\/[^\s)\]>"']+/gi) || []).map(u => u.replace(/[.,;:!?]+$/, '')).forEach(u => {
+  if (!okUrls.has(u) && !(host(u) && okHosts.has(host(u)) && host(u) === host(acc.website || ''))) issues.push(`Invented link: ${u}`);
+});
+if (/\b(white ?paper|case[- ]study (pdf|file|deck)|one[- ]pager|attached (deck|pdf|file)|download (our|the))\b/i.test(writing)) issues.push('Invented resource offered (whitepaper, case-study file or attachment)');
 if (!(brief.questions || []).length) issues.push('Discovery brief missing');
-const qa_pass = !issues.some(i => /Outreach missing|too long|Banned|does not name|Unverified number|invented result|Platform they don't use|invalid|failed/i.test(i));
+const qa_pass = !issues.some(i => /Outreach missing|too long|Banned|does not name|Unverified number|invented result|Invented link|Invented resource|Platform they don't use|invalid|failed/i.test(i));
 const row = {
   run_id: v.run_id, company: acc.company, website: acc.website, hq: acc.hq, platform: acc.primary_platform,
   size: acc.size_estimate, segment: acc.segment, tier: acc.tier, score: acc.total,

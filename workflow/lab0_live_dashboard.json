@@ -1,0 +1,183 @@
+{
+  "name": "Lab0 Live Dashboard: web page from the pipeline sheet",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "lab0-dashboard",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "8ca507f0-be14-536c-8d0c-b09410b314d8",
+      "name": "Open dashboard",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "lab0-dashboard"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "PASTE_YOUR_GOOGLE_SHEET_URL"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sheet1"
+        },
+        "options": {}
+      },
+      "id": "5db0d2f3-2000-540a-af6d-c8712c45ee24",
+      "name": "Read pipeline",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "REPLACE_SHEETS",
+          "name": "Google Service Account account"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "PASTE_YOUR_GOOGLE_SHEET_URL"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Daily Actions"
+        },
+        "options": {}
+      },
+      "id": "ccbcb12d-7872-53ba-8743-7a5ac5cc6e96",
+      "name": "Read daily actions",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "REPLACE_SHEETS",
+          "name": "Google Service Account account"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Builds the dashboard page from the two Sheet tabs.\nconst DASH_KEY = '';   // optional: set a word here, then open the page with ?key=thatword\nconst q = $('Open dashboard').first().json.query || {};\nif (DASH_KEY && q.key !== DASH_KEY) return [{ json: { html: '<h1>Not allowed</h1>', code: 403 } }];\n\nconst esc = s => String(s ?? '').replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };\nconst safeUrl = u => /^https?:\\/\\//.test(u) ? u : '';\nconst allRows = $('Read pipeline').all().map(i => i.json).filter(r => r.company);\nlet actionsAll = [];\ntry { actionsAll = $('Read daily actions').all().map(i => i.json).filter(r => r.action); } catch (e) {}\n\n// Latest row per company.\nconst latest = {};\nfor (const r of allRows) if (!latest[r.company] || String(r.processed_at) > String(latest[r.company].processed_at)) latest[r.company] = r;\nconst rows = Object.values(latest).sort((a, b) => num(b.score) - num(a.score));\nconst count = f => rows.filter(f).length;\nconst hot = count(r => r.tier === 'Hot'), warm = count(r => r.tier === 'Warm'), cold = count(r => r.tier === 'Cold');\nconst ready = count(r => r.status === 'ready_for_review'), review = count(r => r.status === 'needs_review');\nconst sent = count(r => /\\d{4}-\\d{2}-\\d{2}/.test(String(r.human_check || '')));\nconst avg = rows.length ? Math.round(rows.reduce((s, r) => s + num(r.score), 0) / rows.length) : 0;\nconst lastRun = rows.map(r => String(r.processed_at || '')).sort().pop() || '';\nconst COLORS = { Hot: '#ff6b4a', Warm: '#f5b83d', Cold: '#5b8def' };\n\n// Donut of tiers (SVG).\nfunction donut(parts) {\n  const total = parts.reduce((s, p) => s + p.v, 0) || 1; let a = -Math.PI / 2; const R = 70, r = 44, cx = 90, cy = 90;\n  const segs = parts.filter(p => p.v > 0).map(p => {\n    const a2 = a + (p.v / total) * Math.PI * 2, large = a2 - a > Math.PI ? 1 : 0;\n    const pt = (rad, ang) => `${cx + rad * Math.cos(ang)},${cy + rad * Math.sin(ang)}`;\n    const d = p.v === total ? `M${cx},${cy - R}A${R},${R} 0 1 1 ${cx - 0.01},${cy - R}L${cx - 0.01},${cy - r}A${r},${r} 0 1 0 ${cx},${cy - r}Z`\n      : `M${pt(R, a)}A${R},${R} 0 ${large} 1 ${pt(R, a2)}L${pt(r, a2)}A${r},${r} 0 ${large} 0 ${pt(r, a)}Z`;\n    a = a2; return `<path d=\"${d}\" fill=\"${p.c}\"><title>${esc(p.k)}: ${p.v}</title></path>`;\n  }).join('');\n  return `<svg viewBox=\"0 0 180 180\" class=\"donut\">${segs}<text x=\"90\" y=\"88\" class=\"dn\">${rows.length}</text><text x=\"90\" y=\"108\" class=\"dl\">accounts</text></svg>`;\n}\nconst legend = [['Hot', hot], ['Warm', warm], ['Cold', cold]].map(([k, v]) => `<div class=\"lg\"><i style=\"background:${COLORS[k]}\"></i>${k}<b>${v}</b></div>`).join('');\n\n// Score bars per company.\nconst bars = rows.map(r => `<div class=\"bar\"><span class=\"bn\" title=\"${esc(r.company)}\">${esc(r.company)}</span><span class=\"bt\"><span class=\"bf\" style=\"width:${Math.min(100, num(r.score))}%;background:${COLORS[r.tier] || '#888'}\"></span></span><span class=\"bv\">${num(r.score)}</span></div>`).join('')\n  + `<div class=\"m\" style=\"margin-top:8px\">Hot is 70 or more, Warm 50 to 69, Cold below 50.</div>`;\n\n// Platform mix.\nconst plat = {}; rows.forEach(r => { const p = String(r.platform || 'Unknown').split(/[\\/,(]/)[0].trim() || 'Unknown'; plat[p] = (plat[p] || 0) + 1; });\nconst pmax = Math.max(1, ...Object.values(plat));\nconst platBars = Object.entries(plat).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class=\"bar\"><span class=\"bn\">${esc(k)}</span><span class=\"bt\"><span class=\"bf\" style=\"width:${(v / pmax) * 100}%;background:#5fd39a\"></span></span><span class=\"bv\">${v}</span></div>`).join('');\n\n// Funnel.\nconst funnel = [['Researched', rows.length], ['Hot or Warm', hot + warm], ['Passed quality check', ready], ['Email 1 sent', sent]];\nconst fmax = Math.max(1, rows.length);\nconst funnelHtml = funnel.map(([k, v]) => `<div class=\"fn\"><div class=\"ff\" style=\"width:${Math.max(4, (v / fmax) * 100)}%\"></div><span>${k}</span><b>${v}</b></div>`).join('');\n\n// Today's actions (latest date in the Daily Actions tab).\nconst aDate = actionsAll.map(a => String(a.date || '')).sort().pop() || '';\nconst todays = actionsAll.filter(a => String(a.date) === aDate && a.company !== '-');\nconst actHtml = todays.length ? `<table><tr><th>Channel</th><th>Company</th><th>What to do</th><th>Message</th></tr>${todays.map(a => `<tr><td><span class=\"chip\">${esc(a.channel)}</span></td><td><b>${esc(a.company)}</b><div class=\"m\">${esc(a.tier)} ${esc(a.score)}</div></td><td>${esc(a.action)}<div class=\"m\">${esc(a.why)}</div></td><td>${a.message_to_send ? `<details><summary>Show</summary><pre>${esc(a.message_to_send)}</pre></details>` : ''}</td></tr>`).join('')}</table>`\n  : `<p class=\"m\">${aDate ? 'Nothing due on ' + esc(aDate) + '.' : 'The Daily Follow-up Agent has not run yet.'}</p>`;\n\n// Accounts table.\nconst statusChip = s => ({ ready_for_review: ['Ready to send', 'ok'], needs_review: ['Needs review', 'warn'], nurture_later: ['Nurture later', 'mute'] }[s] || [s, 'mute']);\nconst sigLinks = s => String(s || '').split('\\n').filter(Boolean).map(line => { const m = line.match(/\\((https?:\\/\\/[^)\\s]+)\\)\\s*$/); const t = line.replace(/\\s*\\(https?:\\/\\/[^)]+\\)\\s*$/, ''); return `<li>${esc(t)}${m && safeUrl(m[1]) ? ` <a href=\"${esc(m[1])}\" target=\"_blank\" rel=\"noopener\">source</a>` : ''}</li>`; }).join('');\nconst acctHtml = rows.map(r => { const [lbl, cls] = statusChip(r.status); return `<tr>\n<td><b>${esc(r.company)}</b><div class=\"m\">${esc(r.website)} · ${esc(r.hq)}</div></td>\n<td>${esc(r.platform)}</td>\n<td style=\"white-space:nowrap\"><span class=\"tier\" style=\"background:${COLORS[r.tier] || '#888'}\">${esc(r.tier)}</span> <b>${num(r.score)}</b></td>\n<td><span class=\"st ${cls}\">${esc(lbl)}</span></td>\n<td>${esc(r.best_angle)}<details><summary>Research, emails and call brief</summary>\n<h4>Why now</h4><p>${esc(r.why_now || r.deadline_hook)}</p>\n<h4>Evidence</h4><ul>${sigLinks(r.signals)}</ul>\n<h4>Contact</h4><p>${esc(r.persona)} (${esc(r.target_roles)})</p>\n${r.email_1 ? `<h4>Email 1: ${esc(r.email_1_subject)}</h4><pre>${esc(r.email_1)}</pre>` : ''}\n${r.linkedin_note ? `<h4>LinkedIn note</h4><pre>${esc(r.linkedin_note)}</pre>` : ''}\n${r.discovery_questions ? `<h4>Discovery questions</h4><pre>${esc(r.discovery_questions)}</pre>` : ''}\n${r.qa_issues ? `<h4>Quality check notes</h4><p class=\"m\">${esc(r.qa_issues)}</p>` : ''}\n</details></td></tr>`; }).join('');\n\nconst tile = (k, v, sub) => `<div class=\"tile\"><div class=\"tv\">${v}</div><div class=\"tk2\">${k}</div>${sub ? `<div class=\"m\">${sub}</div>` : ''}</div>`;\nconst html = `<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Lab0 Pipeline Dashboard</title><style>\n:root{--bg:#0d1210;--card:#141b18;--line:#24302b;--txt:#e7ece9;--mut:#93a39b;--acc:#5fd39a}\n*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}\n.wrap{max-width:1200px;margin:0 auto;padding:24px 16px 60px}h1{margin:0;font-size:26px}h2{font-size:17px;margin:0 0 12px}\n.sub{color:var(--mut);margin:4px 0 20px}.grid{display:grid;gap:14px}.tiles{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}\n.two{grid-template-columns:repeat(auto-fit,minmax(440px,1fr))}@media(max-width:960px){.two{grid-template-columns:1fr}}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}\n.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}.tv{font-size:30px;font-weight:700}.tk2{color:var(--mut);font-size:13px}\n.m{color:var(--mut);font-size:12.5px}.donut{width:180px;height:180px}.dn{fill:var(--txt);font-size:30px;font-weight:700;text-anchor:middle}.dl{fill:var(--mut);font-size:12px;text-anchor:middle}\n.dwrap{display:flex;align-items:center;gap:24px;flex-wrap:wrap}.lg{display:flex;align-items:center;gap:8px;margin:6px 0}.lg i{width:12px;height:12px;border-radius:3px;display:inline-block}.lg b{margin-left:auto;padding-left:16px}\n.bar{display:grid;grid-template-columns:150px 1fr 34px;gap:10px;align-items:center;margin:6px 0}.bn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}\n.bt{background:#1d2622;border-radius:6px;height:14px;overflow:hidden}.bf{display:block;height:100%;border-radius:6px}.bv{text-align:right;font-weight:600;font-size:13px}\n.ticks{position:relative;height:16px;margin-left:160px;margin-right:44px}.tk{position:absolute;transform:translateX(-50%);font-size:11px;color:var(--mut)}\n.fn{position:relative;background:#1d2622;border-radius:8px;height:34px;margin:8px 0;display:flex;align-items:center;padding:0 12px;overflow:hidden}\n.ff{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#2f8f62,#5fd39a);opacity:.55}.fn span,.fn b{position:relative}.fn b{margin-left:auto}\ntable{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left;padding:10px 8px;border-top:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:600;border-top:0}\n.tier{color:#111;font-weight:700;border-radius:6px;padding:1px 7px;font-size:12px}.st{border-radius:999px;padding:2px 9px;font-size:12px;white-space:nowrap}\n.ok{background:#1f4d36;color:#8ff0bd}.warn{background:#5a4417;color:#ffd27a}.mute{background:#26302c;color:var(--mut)}.chip{background:#1f3550;color:#9cc4ff;border-radius:6px;padding:1px 7px;font-size:12px}\ndetails summary{cursor:pointer;color:var(--acc);font-size:12.5px;margin-top:6px}pre{white-space:pre-wrap;background:#0f1513;border:1px solid var(--line);border-radius:8px;padding:10px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace}\nh4{margin:12px 0 4px;font-size:13px}a{color:var(--acc)}.tablewrap{overflow-x:auto}footer{color:var(--mut);font-size:12px;margin-top:24px}\n@media(max-width:560px){.bar{grid-template-columns:100px 1fr 30px}.ticks{margin-left:110px}}\n</style></head><body><div class=\"wrap\">\n<h1>Lab0 Pipeline Dashboard</h1>\n<div class=\"sub\">Implementation partners researched, scored and drafted by the Lab0 Pipeline Agent. Live from the pipeline sheet. Last agent run: ${esc(lastRun.slice(0, 16).replace('T', ' '))} UTC</div>\n<div class=\"grid tiles\">${tile('Accounts researched', rows.length)}${tile('Hot (70+)', hot)}${tile('Warm (50 to 69)', warm)}${tile('Average score', avg, 'out of 100')}${tile('Ready to send', ready, 'passed every quality check')}${tile('Needs review', review, 'flagged by the quality check')}${tile('Email 1 sent', sent)}</div>\n<div class=\"grid two\" style=\"margin-top:14px\">\n<div class=\"card\"><h2>Tier split</h2><div class=\"dwrap\">${donut([{ k: 'Hot', v: hot, c: COLORS.Hot }, { k: 'Warm', v: warm, c: COLORS.Warm }, { k: 'Cold', v: cold, c: COLORS.Cold }])}<div>${legend}</div></div></div>\n<div class=\"card\"><h2>Pipeline funnel</h2>${funnelHtml}</div>\n<div class=\"card\"><h2>Fit score by company</h2>${bars || '<p class=\"m\">No accounts yet.</p>'}</div>\n<div class=\"card\"><h2>Platform mix</h2>${platBars || '<p class=\"m\">No accounts yet.</p>'}</div>\n</div>\n<div class=\"card\" style=\"margin-top:14px\"><h2>Today's actions ${aDate ? '<span class=\"m\">(' + esc(aDate) + ')</span>' : ''}</h2><div class=\"tablewrap\">${actHtml}</div></div>\n<div class=\"card\" style=\"margin-top:14px\"><h2>Accounts</h2><div class=\"tablewrap\"><table><tr><th>Company</th><th>Platform</th><th>Tier</th><th>Status</th><th>Best angle</th></tr>${acctHtml}</table></div></div>\n<footer>Every signal links to the public page it came from. Nothing is sent to any company without a human check. Built by Utkarsh Kapoor with n8n, Tavily, Groq, Google Sheets and HubSpot.</footer>\n</div></body></html>`;\nreturn [{ json: { html, code: 200 } }];"
+      },
+      "id": "4096985c-aa8d-535d-a3e2-d9ed37c5aa7f",
+      "name": "Build page",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseCode": "={{ $json.code }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "id": "0023b0ea-d1df-5ced-b19e-1ba55a60fb08",
+      "name": "Send page",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Open dashboard": {
+      "main": [
+        [
+          {
+            "node": "Read pipeline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read pipeline": {
+      "main": [
+        [
+          {
+            "node": "Read daily actions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read daily actions": {
+      "main": [
+        [
+          {
+            "node": "Build page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build page": {
+      "main": [
+        [
+          {
+            "node": "Send page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  },
+  "active": false
+}

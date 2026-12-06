@@ -1,0 +1,418 @@
+{
+  "name": "Lab0 Daily Follow-up Agent: today's touches + stale deals",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 9 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "5e162e54-ef9a-5277-aa9e-e864e3334b17",
+      "name": "Every weekday 9:30 IST",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "55373375-7a0f-5d63-aa90-fff8bf6c4f5c",
+      "name": "Run now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const CONFIG = {\n  \"CADENCE\": [\n    {\n      \"day\": 1,\n      \"channel\": \"LinkedIn\",\n      \"field\": \"linkedin_note\",\n      \"action\": \"Send LinkedIn connection note\"\n    },\n    {\n      \"day\": 3,\n      \"channel\": \"Email\",\n      \"field\": \"email_2\",\n      \"action\": \"Send follow-up email 2\"\n    },\n    {\n      \"day\": 7,\n      \"channel\": \"Email\",\n      \"field\": \"email_3\",\n      \"action\": \"Send final email 3\"\n    },\n    {\n      \"day\": 10,\n      \"channel\": \"Phone\",\n      \"field\": \"discovery_questions\",\n      \"action\": \"Call, or send a short break-up note\"\n    }\n  ],\n  \"STALE_DAYS\": 7,\n  \"HUBSPOT_URL\": \"https://api.hubapi.com\",\n  \"HUBSPOT_PIPELINE_ID\": \"default\",\n  \"USE_HUBSPOT\": false,\n  \"USE_TELEGRAM\": false,\n  \"TELEGRAM_CHAT_ID\": \"\"\n};\nconst stale_before = Date.now() - CONFIG.STALE_DAYS * 86400000;\nreturn [{ json: { config: CONFIG, today: new Date().toISOString().slice(0, 10), stale_before } }];"
+      },
+      "id": "5181c414-eb37-54ec-aa36-506bea9d84dd",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "PASTE_YOUR_GOOGLE_SHEET_URL"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sheet1"
+        },
+        "options": {}
+      },
+      "id": "0f7ae456-0ae9-5e58-8ab2-69378eec00e8",
+      "name": "Read pipeline sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        100
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "REPLACE_SHEETS",
+          "name": "Google Service Account account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turns the pipeline sheet into today's to-do list.\nconst { config: cfg, today } = $('Config').first().json;\nconst rows = $('Read pipeline sheet').all().map(i => i.json).filter(r => r.company);\nconst dayMs = 86400000;\nconst t0 = new Date(today + 'T00:00:00Z').getTime();\nconst parseDate = s => { const m = String(s || '').match(/(\\d{4}-\\d{2}-\\d{2})/); return m ? new Date(m[1] + 'T00:00:00Z').getTime() : null; };\nconst actions = [];\n// Keep only the latest row per company (the pipeline may have run on it more than once).\nconst latest = {};\nfor (const r of rows) { if (!latest[r.company] || String(r.processed_at) > String(latest[r.company].processed_at)) latest[r.company] = r; }\nfor (const r of Object.values(latest)) {\n  if (!['Hot', 'Warm'].includes(r.tier)) continue;\n  const base = { date: today, company: r.company, tier: r.tier, score: r.score, contact_role: r.persona || r.target_roles || '' };\n  if (r.status === 'needs_review') {\n    actions.push({ ...base, priority: 1, channel: 'Review', action: 'Fix QA issues before sending anything', message_to_send: '', why: r.qa_issues });\n    continue;\n  }\n  const sent = parseDate(r.human_check);\n  if (!sent) {\n    if (r.status === 'ready_for_review') actions.push({ ...base, priority: r.tier === 'Hot' ? 1 : 2, channel: 'Email', action: 'Review and send email 1, then write today\\'s date in human_check', message_to_send: [r.email_1_subject, r.email_1].filter(Boolean).join('\\n\\n'), why: r.why_now || r.deadline_hook || r.best_angle || '' });\n    continue;\n  }\n  const day = Math.round((t0 - sent) / dayMs);\n  const step = cfg.CADENCE.find(c => c.day === day);\n  if (step) actions.push({ ...base, priority: r.tier === 'Hot' ? 1 : 2, channel: step.channel, action: `Day ${day}: ${step.action}`, message_to_send: r[step.field] || '', why: r.why_now || r.best_angle || '' });\n  const overdue = cfg.CADENCE.filter(c => c.day < day && c.day > day - 3).pop();\n  if (!step && overdue) actions.push({ ...base, priority: 2, channel: overdue.channel, action: `Overdue (was day ${overdue.day}): ${overdue.action}`, message_to_send: r[overdue.field] || '', why: 'Missed on the planned day' });\n}\nreturn [{ json: { actions, accounts_read: Object.keys(latest).length } }];"
+      },
+      "id": "ad75905a-1bbe-5b58-bc04-e653ec6c64e3",
+      "name": "Plan today's touches",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        100
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const { config: cfg, stale_before } = $('Config').first().json;\nreturn [{ json: { use: !!cfg.USE_HUBSPOT, body: {\n  filterGroups: [{ filters: [\n    { propertyName: 'pipeline', operator: 'EQ', value: cfg.HUBSPOT_PIPELINE_ID },\n    { propertyName: 'dealname', operator: 'CONTAINS_TOKEN', value: 'Lab0' },\n    { propertyName: 'hs_lastmodifieddate', operator: 'LT', value: String(stale_before) },\n  ] }],\n  properties: ['dealname', 'dealstage', 'hs_lastmodifieddate'], limit: 50,\n} } }];"
+      },
+      "id": "4db06879-ceaf-5288-8858-08a16ec0964e",
+      "name": "HubSpot: search body",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.use }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "f49ff760-ebf4-59d6-94dc-46fd18c6fbda",
+      "name": "Use HubSpot?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.config.HUBSPOT_URL }}/crm/v3/objects/deals/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "8796b7c2-2568-54e7-915d-afe70818c123",
+      "name": "HubSpot: stale deals",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_HUBSPOT",
+          "name": "HubSpot Service Key (Bearer)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const { today, config: cfg } = $('Config').first().json;\nconst plan = $('Plan today\\'s touches').first().json;\nlet stale = [];\ntry { stale = ($('HubSpot: stale deals').first().json.results || []); } catch (e) { stale = []; }\nconst actions = [...plan.actions];\nfor (const d of stale) {\n  const p = d.properties || {};\n  const name = String(p.dealname || '').replace(/^Lab0 \\| /, '').replace(/ \\(.*$/, '');\n  actions.push({ date: today, company: name, tier: '', score: '', contact_role: '', priority: 2, channel: 'HubSpot',\n    action: `Deal untouched for ${cfg.STALE_DAYS}+ days: log the latest touch or move the stage`, message_to_send: '',\n    why: `Stage ${p.dealstage}, last change ${String(p.hs_lastmodifieddate || '').slice(0, 10)}` });\n}\nactions.sort((a, b) => a.priority - b.priority || Number(b.score || 0) - Number(a.score || 0));\nconst lines = actions.map((a, i) => `${i + 1}. [${a.channel}] ${a.company}: ${a.action}`);\nconst digest = actions.length\n  ? `Lab0 pipeline, ${today}: ${actions.length} action(s)\\n` + lines.join('\\n')\n  : `Lab0 pipeline, ${today}: nothing due today. Accounts checked: ${plan.accounts_read}.`;\nconst rows = actions.length ? actions : [{ date: today, company: '-', tier: '', score: '', contact_role: '', priority: 3, channel: '-', action: 'Nothing due today', message_to_send: '', why: `Accounts checked: ${plan.accounts_read}` }];\nreturn rows.map(r => ({ json: { ...r, digest } }));"
+      },
+      "id": "c1306283-5bce-52bf-a5a0-986a7829da1f",
+      "name": "Build daily to-do list",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        100
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "PASTE_YOUR_GOOGLE_SHEET_URL"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Daily Actions"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "f420461b-dc8a-52c1-9b2a-6141ac8c80c0",
+      "name": "Save to 'Daily Actions' tab",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1760,
+        100
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "REPLACE_SHEETS",
+          "name": "Google Service Account account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c2",
+              "leftValue": "={{ $('Config').first().json.config.USE_TELEGRAM }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "8eb1ebc7-7dd8-51ac-ba7d-5aa01ea31c37",
+      "name": "Telegram on?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1980,
+        100
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Config').first().json.config.TELEGRAM_CHAT_ID }}",
+        "text": "={{ $('Build daily to-do list').first().json.digest }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "21ebcaf8-4eb3-5650-9d2d-b7e190532041",
+      "name": "Telegram: today's list",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2200,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_TELEGRAM",
+          "name": "Telegram Bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Every weekday 9:30 IST": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Read pipeline sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read pipeline sheet": {
+      "main": [
+        [
+          {
+            "node": "Plan today's touches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan today's touches": {
+      "main": [
+        [
+          {
+            "node": "HubSpot: search body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot: search body": {
+      "main": [
+        [
+          {
+            "node": "Use HubSpot?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use HubSpot?": {
+      "main": [
+        [
+          {
+            "node": "HubSpot: stale deals",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build daily to-do list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot: stale deals": {
+      "main": [
+        [
+          {
+            "node": "Build daily to-do list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build daily to-do list": {
+      "main": [
+        [
+          {
+            "node": "Save to 'Daily Actions' tab",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to 'Daily Actions' tab": {
+      "main": [
+        [
+          {
+            "node": "Telegram on?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram on?": {
+      "main": [
+        [
+          {
+            "node": "Telegram: today's list",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  },
+  "active": false
+}

@@ -228,12 +228,23 @@ footer{border-top:1px solid var(--line);padding:40px 0 60px;color:var(--mut);fon
 .reveal{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s ease}.reveal.in{opacity:1;transform:none}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(30px);background:var(--lime);color:#0a0f02;font-weight:600;padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;z-index:200}
 .toast.show{opacity:1;transform:translateX(-50%)}
+
+/* fold / show more */
+.fold{display:none}
+.fold.open{display:block}
+.foldbar{text-align:center;padding:30px 22px 6px}
+.foldbar.wrap{max-width:1180px;margin:0 auto}
+.foldbtn{display:inline-flex;align-items:center;gap:10px;font:600 14.5px/1 Inter,sans-serif;color:var(--txt);background:var(--card2);border:1px solid var(--line2);border-radius:999px;padding:14px 22px;cursor:pointer;transition:.2s}
+.foldbtn:hover{border-color:var(--lime);color:var(--lime)}
+.foldbtn.primary{border-color:var(--lime);color:var(--lime)}
+.foldbtn .chev{transition:transform .25s}
+.foldbtn[aria-expanded="true"] .chev{transform:rotate(180deg)}
 </style>
 </head>
 <body>
 <nav><div class="wrap">
   <a class="brand" href="#top"><i></i>Lab0 Pipeline Agent</a>
-  <div class="links"><a href="#try">Try it</a><a href="#problem">Why</a><a href="#workflow">Workflow</a><a href="#guardrails">Quality checks</a><a href="#dashboard">Live dashboard</a><a href="#plan">30-day plan</a><a href="#links">Files</a></div>
+  <div class="links"><a href="#try">Try it</a><a href="#dashboard">Live dashboard</a><a href="#workflow">How it works</a><a href="#plan">30-day plan</a><a href="#links">Files</a></div>
   <a class="btn sm primary" href="#try">Try it live</a>
 </div></nav>
 
@@ -280,6 +291,30 @@ footer{border-top:1px solid var(--line);padding:40px 0 60px;color:var(--mut);fon
   </div>
 </div></section>
 
+<section class="dash" id="dashboard"><div class="wrap">
+  <div class="dhead reveal">
+    <div><span class="eyebrow">Live dashboard</span><h2 class="h2">Straight from the agent's Google Sheet.</h2>
+    <p class="lead">This section reads the same Sheet the agent writes to, every time the page opens. Click a company to see its research, sources, emails and call brief.</p></div>
+    <div style="text-align:right"><div class="live" id="liveBadge"><span class="dot"></span><span id="liveTxt">Connecting to the Sheet…</span></div><div class="sm" id="lastRun"></div><button class="btn rf" id="refreshBtn" type="button">↻ Refresh data</button></div>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <div class="charts">
+    <div class="panel"><h4>Tier split</h4><div class="donut-wrap"><svg id="donut" width="170" height="170" viewBox="0 0 170 170"></svg><div id="legend"></div></div></div>
+    <div class="panel"><h4>Pipeline funnel</h4><div class="funnel" id="funnel"></div></div>
+    <div class="panel"><h4>Fit score by company <span class="sm">70+ Hot · 50 to 69 Warm</span></h4><div class="bars" id="bars"></div></div>
+    <div class="panel"><h4>Segment and platform</h4><div class="bars" id="mix"></div></div>
+  </div>
+  <div class="panel" style="margin-top:14px"><h4>Today's actions <span class="sm" id="actDate"></span></h4><div id="actions" class="sm">Loading…</div></div>
+  <div class="foldbar"><button class="foldbtn" type="button" data-fold="foldT" aria-expanded="false" aria-controls="foldT"><span class="lbl">Show every company and its research</span><span class="chev">▾</span></button></div>
+  <div class="fold" id="foldT">
+  <div class="filters" id="filters"></div>
+  <div class="tw"><table class="tbl"><thead><tr><th>Company</th><th>Segment</th><th>Tier</th><th>Status</th><th>Best angle</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="sm">Loading live data…</td></tr></tbody></table></div>
+  </div>
+  <p class="note">Contacts are roles, not guessed names or emails. Drafts marked "Needs review" failed the quality check and would not be sent. No email has been sent to any company.</p>
+</div></section>
+
+<div class="foldbar wrap"><button class="foldbtn primary" type="button" data-fold="foldA" aria-expanded="false" aria-controls="foldA"><span class="lbl">Show how it works, the 6 mistakes it caught and the job it does</span><span class="chev">▾</span></button></div>
+<div class="fold" id="foldA">
 <section id="problem"><div class="wrap split">
   <div class="reveal">
     <span class="eyebrow">The job</span>
@@ -359,25 +394,10 @@ footer{border-top:1px solid var(--line);padding:40px 0 60px;color:var(--mut);fon
   </div>
 </div></section>
 
-<section class="dash" id="dashboard"><div class="wrap">
-  <div class="dhead reveal">
-    <div><span class="eyebrow">Live dashboard</span><h2 class="h2">Straight from the agent's Google Sheet.</h2>
-    <p class="lead">This section reads the same Sheet the agent writes to, every time the page opens. Click a company to see its research, sources, emails and call brief.</p></div>
-    <div style="text-align:right"><div class="live" id="liveBadge"><span class="dot"></span><span id="liveTxt">Connecting to the Sheet…</span></div><div class="sm" id="lastRun"></div><button class="btn rf" id="refreshBtn" type="button">↻ Refresh data</button></div>
-  </div>
-  <div class="tiles" id="tiles"></div>
-  <div class="charts">
-    <div class="panel"><h4>Tier split</h4><div class="donut-wrap"><svg id="donut" width="170" height="170" viewBox="0 0 170 170"></svg><div id="legend"></div></div></div>
-    <div class="panel"><h4>Pipeline funnel</h4><div class="funnel" id="funnel"></div></div>
-    <div class="panel"><h4>Fit score by company <span class="sm">70+ Hot · 50 to 69 Warm</span></h4><div class="bars" id="bars"></div></div>
-    <div class="panel"><h4>Segment and platform</h4><div class="bars" id="mix"></div></div>
-  </div>
-  <div class="panel" style="margin-top:14px"><h4>Today's actions <span class="sm" id="actDate"></span></h4><div id="actions" class="sm">Loading…</div></div>
-  <div class="filters" id="filters"></div>
-  <div class="tw"><table class="tbl"><thead><tr><th>Company</th><th>Segment</th><th>Tier</th><th>Status</th><th>Best angle</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="sm">Loading live data…</td></tr></tbody></table></div>
-  <p class="note">Contacts are roles, not guessed names or emails. Drafts marked "Needs review" failed the quality check and would not be sent. No email has been sent to any company.</p>
-</div></section>
+</div>
 
+<div class="foldbar wrap"><button class="foldbtn primary" type="button" data-fold="foldB" aria-expanded="false" aria-controls="foldB"><span class="lbl">Show who it targets, my 30-day plan and the tech stack</span><span class="chev">▾</span></button></div>
+<div class="fold" id="foldB">
 <section id="icp"><div class="wrap">
   <div class="reveal"><span class="eyebrow">Who it targets</span><h2 class="h2">Two kinds of buyer, read straight from Lab0's own pages.</h2>
   <p class="lead">lab0.ai sells to system integrators ("[your firm] powered by Lab0") and enterprises. Lab0's YC launch pitches software vendors with 20+ person implementation teams. The agent scores both, with dated deadlines as the reason to talk now.</p></div>
@@ -419,6 +439,8 @@ footer{border-top:1px solid var(--line);padding:40px 0 60px;color:var(--mut);fon
     <tr><td>Tavily</td><td>1,000 searches/month</td><td>About 300 accounts a month</td></tr>
     <tr><td>HubSpot / Sheets / n8n</td><td>Free CRM, free Sheets, self-hosted</td><td>₹0</td></tr></table>
 </div></section>
+
+</div>
 
 <section id="links" style="padding-top:30px"><div class="wrap">
   <div class="reveal"><span class="eyebrow">Everything, in one place</span><h2 class="h2">Files and live links.</h2></div>
@@ -742,6 +764,38 @@ $('#tryForm').addEventListener('submit', e => { e.preventDefault(); runTry($('#t
 document.querySelectorAll('.tryChips button').forEach(b => b.addEventListener('click', () => { $('#tryCompany').value = b.dataset.c; $('#tryWebsite').value = b.dataset.w; runTry(b.dataset.c, b.dataset.w); }));
 loadAll();
 setInterval(() => { if (!document.hidden && !$('#drawer').classList.contains('open')) loadAll(); }, 60000);
+})();
+</script>
+<script>
+(function(){
+  function setOpen(btn, open){
+    var f = document.getElementById(btn.getAttribute('data-fold')); if(!f) return;
+    f.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    var lbl = btn.querySelector('.lbl');
+    if(lbl){
+      if(!btn.dataset.closedText) btn.dataset.closedText = lbl.textContent;
+      lbl.textContent = open ? 'Show less' : btn.dataset.closedText;
+    }
+    if(open) f.querySelectorAll('.reveal').forEach(function(n){ n.classList.add('in'); });
+  }
+  document.querySelectorAll('.foldbtn').forEach(function(b){
+    b.addEventListener('click', function(){ setOpen(b, !document.getElementById(b.getAttribute('data-fold')).classList.contains('open')); });
+  });
+  function openFor(id){
+    var t = id && document.getElementById(id); if(!t) return;
+    var f = t.closest('.fold');
+    while(f){
+      var b = document.querySelector('.foldbtn[data-fold="'+f.id+'"]');
+      if(b && !f.classList.contains('open')) setOpen(b, true);
+      f = f.parentElement ? f.parentElement.closest('.fold') : null;
+    }
+  }
+  document.addEventListener('click', function(e){
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if(a && a.getAttribute('href').length > 1) openFor(a.getAttribute('href').slice(1));
+  });
+  if(location.hash) { openFor(location.hash.slice(1)); setTimeout(function(){ var t=document.getElementById(location.hash.slice(1)); if(t) t.scrollIntoView(); }, 50); }
 })();
 </script>
 </body>
